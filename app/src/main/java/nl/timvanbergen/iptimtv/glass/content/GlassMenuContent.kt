@@ -112,7 +112,7 @@ internal class GlassMenuContent(
     else -> if (hasIcon(item)) Metrics.TextAfterIconPlain else Metrics.LeadingPlain
   }
 
-  private fun hasIcon(item: GlassMenuItemRecord) = item.icon != null || item.iconPath != null
+  private fun hasIcon(item: GlassMenuItemRecord) = item.icon != null || item.iconPath != null || item.iconShape != null
 
   private fun resolveTypeface(): Typeface {
     return runCatching { Typeface.createFromAsset(context.assets, "fonts/Inter-Regular.ttf") }
@@ -188,7 +188,9 @@ internal class GlassMenuContent(
       }
       if (hasIcon(row.item)) {
         val center = (if (reservesCheck) Metrics.IconCenterWithCheck else Metrics.IconCenterPlain) * density
-        drawIcon(canvas, row.item.icon, row.item.iconPath, center, centerY, Metrics.IconSize, color, 1.45f)
+        val shape = row.item.iconShape
+        if (shape != null) drawShape(canvas, shape, center, centerY, color)
+        else drawIcon(canvas, row.item.icon, row.item.iconPath, center, centerY, Metrics.IconSize, color, 1.45f)
       }
       titlePaint.color = color
       val metrics = titlePaint.fontMetrics
@@ -207,6 +209,17 @@ internal class GlassMenuContent(
 
   private fun withAlpha(color: Int, alpha: Float): Int =
     Color.argb((Color.alpha(color) * alpha).toInt(), Color.red(color), Color.green(color), Color.blue(color))
+
+  private fun drawShape(canvas: Canvas, shape: Path, centerX: Float, centerY: Float, color: Int) {
+    val pixels = Metrics.IconSize * density
+    val scale = pixels / 24f
+    iconMatrix.setScale(scale, scale)
+    iconMatrix.postTranslate(centerX - pixels / 2f, centerY - pixels / 2f)
+    iconPath.reset()
+    shape.transform(iconMatrix, iconPath)
+    fillPaint.color = color
+    canvas.drawPath(iconPath, fillPaint)
+  }
 
   private fun drawIcon(
     canvas: Canvas, name: String?, customPath: String?, centerX: Float, centerY: Float,

@@ -30,8 +30,8 @@ import kotlin.math.min
 internal class GlassMenuOverlay(
   context: Context,
   private val root: ViewGroup,
+  private val density: Float,
 ) : View(context), ViewTreeObserver.OnPreDrawListener, Choreographer.FrameCallback {
-  private val density = resources.displayMetrics.density
   private val limits = Rect()
   private val location = IntArray(2)
   private val supportsGlass = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
@@ -80,6 +80,12 @@ internal class GlassMenuOverlay(
 
   fun refreshItems() {
     session?.refreshItems()
+  }
+
+  fun focusFirstRow() {
+    session?.focusFirstRow()
+    requestFrame()
+    invalidate()
   }
 
   private fun backdropChanged(): Boolean {
@@ -241,6 +247,11 @@ internal class GlassMenuOverlay(
   override fun dispatchKeyEvent(event: KeyEvent): Boolean {
     if (session?.expanded == true && event.keyCode == KeyEvent.KEYCODE_BACK) {
       if (event.action == KeyEvent.ACTION_UP) requestClose()
+      return true
+    }
+    if (session?.expanded == true && session?.onKey(event) == true) {
+      requestFrame()
+      invalidate()
       return true
     }
     return super.dispatchKeyEvent(event)

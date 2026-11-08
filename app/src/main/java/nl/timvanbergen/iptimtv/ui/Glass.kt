@@ -1,10 +1,12 @@
 package nl.timvanbergen.iptimtv.ui
 
+import android.content.res.Resources
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.RenderNode
 import android.os.Build
 import android.view.HapticFeedbackConstants
+import android.view.ViewGroup
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +22,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -27,7 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.VectorGroup
+import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.compose.ui.graphics.vector.toPath
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -45,14 +55,16 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import nl.timvanbergen.iptimtv.data.Settings
+import nl.timvanbergen.iptimtv.glass.GlassMenu
 import nl.timvanbergen.iptimtv.glass.motion.GlassJelly
+import nl.timvanbergen.iptimtv.glass.records.GlassMenuItemRecord
 import nl.timvanbergen.iptimtv.glass.records.GlassMenuConfigRecord
 import nl.timvanbergen.iptimtv.glass.records.GlassTriggerConfigRecord
 import nl.timvanbergen.iptimtv.glass.render.GlassRenderer
 import nl.timvanbergen.iptimtv.glass.render.GlassSurfaceState
 import kotlin.math.hypot
 
-/** Echt glas kan vanaf Android 13; daaronder en met de instelling uit blijven het gewone panelen. */
+/** Echt glas kan vanaf Android 13; daaronder en met de instelling uit blijft alles gewoon. */
 val GlassOn: Boolean
     @Composable get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && Settings.glass.on
 
@@ -64,7 +76,7 @@ class GlassBackdrop {
     internal var origin = Offset.Zero
 }
 
-/** Het achterliggende scherm voor de panelen eromheen; null = niets om doorheen te kijken (video). */
+/** Het scherm achter de navigatiebalk. */
 val LocalGlass = compositionLocalOf<GlassBackdrop?> { null }
 
 @Composable
@@ -73,7 +85,7 @@ fun rememberGlassBackdrop(): GlassBackdrop? {
     return remember(on) { if (on) GlassBackdrop() else null }
 }
 
-/** Neemt deze inhoud op, zodat panelen die er als broertje overheen liggen er doorheen kunnen kijken. */
+/** Neemt deze inhoud op, zodat de balk die er als broertje overheen ligt er doorheen kan kijken. */
 fun Modifier.glassSource(backdrop: GlassBackdrop?): Modifier {
     if (backdrop == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return this
     return onGloballyPositioned { backdrop.origin = it.positionInRoot() }.drawWithContent {
@@ -116,9 +128,7 @@ fun GlassSurface(
     val current = backdrop.current
     val shape = RoundedCornerShape(radius)
     if (current == null || !GlassOn || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        // Geen glas: over video doorzichtig met een glasrand, anders een gewoon paneel.
-        val solid = if (GlassOn) Color.Black.copy(alpha = 0.5f) else (tint ?: C.panel).copy(alpha = 0.97f)
-        Box(modifier.background(solid, shape).glassRim(shape), content = content)
+        Box(modifier.background((tint ?: C.panel).copy(alpha = 0.97f), shape).glassRim(shape), content = content)
         return
     }
     RealGlass(modifier, current, radius, panel, tint, tintOpacity, blur, interactive, content)
@@ -229,9 +239,131 @@ private fun RealGlass(
     )
 }
 
-/** Een dun lichtrandje: wat een vlak op de tv en telefoon van glas doet lijken, zonder iets te kosten. */
+/** Het lichtrandje van de navigatiebalk. */
 fun Modifier.glassRim(shape: Shape): Modifier =
     border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.3f), Color.White.copy(alpha = 0.05f))), shape)
+
+/** Waar een menu vandaan groeit op de tv: het element dat nu is aangewezen. */
+internal var focusedCoordinates: androidx.compose.ui.layout.LayoutCoordinates? = null
+
+/** Het echte glazen menu (Android 13+): groeit uit de plek waar je drukte, of uit wat je aanwijst. */
+object GlassMenus {
+    private var menu: Any? = null
+    private var x = 0f
+    private var y = 0f
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    fun attach(root: ViewGroup) {
+        val metrics = root.resources.displayMetrics
+        // Tv: zelfde verhouding als de rest van de app, en iets groter om van de bank te lezen.
+        menu = if (Mobile) GlassMenu(root) else GlassMenu(root, metrics.widthPixels / 1440f * 1.3f)
+    }
+
+    fun press(rawX: Float, rawY: Float) {
+        x = rawX
+        y = rawY
+    }
+
+    fun show(items: List<GlassMenuItemRecord>, onClosed: () -> Unit = {}, onSelect: (String) -> Unit) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val glass = menu as? GlassMenu ?: return
+        val metrics = Resources.getSystem().displayMetrics
+        val half = 22f * metrics.density
+        val focused = focusedCoordinates?.takeIf { !Mobile && it.isAttached }?.boundsInWindow()
+        // Op de tv zonder aangewezen element (terug uit een ander scherm): vanuit het midden.
+        val centerX = if (Mobile) x else metrics.widthPixels / 2f
+        val centerY = if (Mobile) y else metrics.heightPixels / 2f
+        val from = if (focused != null) RectF(focused.left, focused.top, focused.right, focused.bottom)
+        else RectF(centerX - half, centerY - half, centerX + half, centerY + half)
+        glass.show(from, items, keys = !Mobile, onClosed = onClosed, onSelect = onSelect)
+    }
+
+    fun refresh(items: List<GlassMenuItemRecord>) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) (menu as? GlassMenu)?.refresh(items)
+    }
+
+    fun dismiss() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) (menu as? GlassMenu)?.dismiss()
+    }
+}
+
+/** Een regel in een keuzemenu. */
+class MenuChoice(val text: String, val icon: ImageVector? = null, val keepOpen: Boolean = false, val run: () -> Unit)
+
+/** De vorm van een icoon, zodat het glazen menu dezelfde iconen tekent als de rest van de app. */
+private fun ImageVector.toAndroidPath(): android.graphics.Path {
+    val out = androidx.compose.ui.graphics.Path()
+    fun visit(group: VectorGroup) {
+        for (node in group) {
+            when (node) {
+                is VectorPath -> out.addPath(node.pathData.toPath())
+                is VectorGroup -> visit(node)
+            }
+        }
+    }
+    visit(root)
+    return out.asAndroidPath()
+}
+
+/** Tekst over een paar regels verdelen; een menukop blijft anders op één regel staan. */
+private fun wrapLines(text: String, width: Int = 46, lines: Int = 3): List<String> {
+    val out = mutableListOf<String>()
+    var line = ""
+    for (word in text.split(' ')) {
+        if (line.isNotEmpty() && line.length + word.length + 1 > width) {
+            out += line
+            line = word
+            if (out.size == lines) return out.apply { this[lastIndex] = "${this[lastIndex]}…" }
+        } else line = if (line.isEmpty()) word else "$line $word"
+    }
+    if (line.isNotEmpty()) out += line
+    return out
+}
+
+/** Een menu met keuzes: van glas waar dat kan, anders het gewone kader midden in beeld. */
+@Composable
+fun ChoiceMenu(title: String, info: List<String> = emptyList(), choices: List<MenuChoice>) {
+    if (!GlassOn) {
+        val focus = rememberInitialFocus()
+        DialogFrame(title) {
+            info.forEach { T(it, color = C.dim, maxLines = 6) }
+            choices.forEachIndexed { i, c ->
+                MenuItem(c.text, c.icon, if (i == 0) Modifier.focusRequester(focus) else Modifier, c.run)
+            }
+        }
+        return
+    }
+    val current by rememberUpdatedState(choices)
+    val rows = (listOf(title) + info).flatMap { wrapLines(it) }.map { GlassMenuItemRecord(heading = true, title = it) } +
+        choices.mapIndexed { i, c -> GlassMenuItemRecord(id = "$i", title = c.text, iconShape = c.icon?.toAndroidPath(), keepOpen = c.keepOpen) }
+    var finished by remember { mutableStateOf(false) }
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(rows.map { it.title }) {
+        if (shown) {
+            GlassMenus.refresh(rows)
+            return@LaunchedEffect
+        }
+        shown = true
+        GlassMenus.show(rows, onClosed = {
+            if (!finished) {
+                finished = true
+                Nav.close()
+            }
+        }) { id ->
+            val choice = current.getOrNull(id.toIntOrNull() ?: -1) ?: return@show
+            if (!choice.keepOpen) finished = true
+            choice.run()
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            if (!finished) {
+                finished = true
+                GlassMenus.dismiss()
+            }
+        }
+    }
+}
 
 /** Bij een tik op alles wat reageert een korte trilling; scrollen en vegen tellen niet mee. */
 fun Modifier.tapHaptics(): Modifier = composed {

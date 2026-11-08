@@ -18,23 +18,28 @@ import kotlin.math.min
 
 /** Het glazen menu: groeit uit een plek op het scherm en vervormt met je vinger mee. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-class GlassMenu(root: ViewGroup) {
+class GlassMenu(root: ViewGroup, density: Float = root.resources.displayMetrics.density) {
   private val anchor = GlassMenuAnchor(root.resources)
-  private val overlay = GlassMenuOverlay(root.context, root).also { it.anchor = anchor }
+  private val overlay = GlassMenuOverlay(root.context, root, density).also { it.anchor = anchor }
 
   init {
     root.addView(overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
   }
 
   /** [from] is de plek in vensterpixels. */
-  fun show(from: RectF, items: List<GlassMenuItemRecord>, onClosed: () -> Unit = {}, onSelect: (String) -> Unit) {
+  fun show(from: RectF, items: List<GlassMenuItemRecord>, keys: Boolean = false, onClosed: () -> Unit = {}, onSelect: (String) -> Unit) {
+    // Op de tv moet zichtbaar zijn welke regel aanstaat, ook op afstand.
+    anchor.config = GlassMenuConfigRecord(highlightOpacity = if (keys) 2.6f else 1f)
     anchor.placement.set(from)
     anchor.items = items
     anchor.dark = true
     anchor.onSelect = onSelect
     anchor.onClosed = onClosed
     overlay.open(anchor)
+    if (keys) overlay.focusFirstRow()
   }
+
+  fun dismiss() = overlay.requestClose()
 
   /** Andere rijen terwijl het menu open staat. */
   fun refresh(items: List<GlassMenuItemRecord>) {

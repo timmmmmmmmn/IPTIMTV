@@ -9,6 +9,7 @@ import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.Shader
 import android.os.Build
+import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.annotation.RequiresApi
 import nl.timvanbergen.iptimtv.glass.GlassMenuAnchor
@@ -65,6 +66,8 @@ internal class GlassMenuSession(
   private var touchInside = false
   private var animating = true
   private var dismissOnUp = false
+  private var keyMode = false
+  private var keyArmed = false
   private val availableWidth: Float
   private val maximumHeight: Float
   private val opensAbove: Boolean
@@ -406,9 +409,55 @@ internal class GlassMenuSession(
     overlay.hapticConfirm()
     anchor.notifySelect(row.item, row.index)
     if (row.item.keepOpen) {
-      highlight(null, immediate = false)
+      if (!keyMode) highlight(null, immediate = false)
     } else {
       overlay.requestClose()
+    }
+  }
+
+  /** Afstandsbediening: de eerste keuze staat meteen aan. */
+  fun focusFirstRow() {
+    keyMode = true
+    content.rows.firstOrNull { it.selectable }?.let { highlight(it, immediate = true) }
+  }
+
+  fun onKey(event: KeyEvent): Boolean {
+    val down = event.action == KeyEvent.ACTION_DOWN
+    when (event.keyCode) {
+      KeyEvent.KEYCODE_DPAD_UP -> if (down) moveHighlight(-1)
+      KeyEvent.KEYCODE_DPAD_DOWN -> if (down) moveHighlight(1)
+      KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> Unit
+      KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+        // Alleen als het indrukken ook hier begon: anders kiest het loslaten na "lang indrukken"
+        // meteen de eerste regel van het menu dat net openging.
+        if (down && event.repeatCount == 0) keyArmed = true
+        if (!down && keyArmed) {
+          keyArmed = false
+          activeRow?.let { select(it.index) }
+        }
+      }
+      else -> return false
+    }
+    return true
+  }
+
+  private fun moveHighlight(delta: Int) {
+    keyMode = true
+    val rows = content.rows.filter { it.selectable }
+    if (rows.isEmpty()) return
+    val next = rows[(rows.indexOf(activeRow) + delta).coerceIn(0, rows.lastIndex)]
+    if (next === activeRow) return
+    highlight(next, immediate = false)
+    val top = next.rect.top - PlateInset * density
+    val bottom = next.rect.bottom + PlateInset * density
+    val shownScroll = when {
+      top < scroll -> top
+      bottom > scroll + target.height() -> bottom - target.height()
+      else -> scroll
+    }.coerceIn(0f, maximumScroll)
+    if (shownScroll != scroll) {
+      scroll = shownScroll
+      rowsDirty = true
     }
   }
 

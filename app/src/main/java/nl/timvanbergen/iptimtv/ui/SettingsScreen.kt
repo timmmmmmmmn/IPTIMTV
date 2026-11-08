@@ -341,19 +341,18 @@ private fun ProfileLine(p: Profile) {
 
 @Composable
 fun ProfileMenu(p: Profile) {
-    val focus = rememberInitialFocus()
     val active = Library.active?.id == p.id
-    DialogFrame(p.name) {
-        if (!active) MenuItem("Deze login gebruiken", Icons.Filled.Check, Modifier.focusRequester(focus)) {
+    ChoiceMenu(p.name, choices = buildList {
+        if (!active) add(MenuChoice("Deze login gebruiken", Icons.Filled.Check) {
             Nav.close(); Library.activate(p); Nav.tab = Tab.HOME
-        }
-        MenuItem("Wijzigen", Icons.Filled.Edit, if (active) Modifier.focusRequester(focus) else Modifier) {
+        })
+        add(MenuChoice("Wijzigen", Icons.Filled.Edit) {
             Nav.close(); Nav.open(Overlay.ProfileForm(p))
-        }
-        MenuItem("Verwijderen", Icons.Filled.Delete) {
+        })
+        add(MenuChoice("Verwijderen", Icons.Filled.Delete) {
             Nav.close(); Library.deleteProfile(p)
-        }
-    }
+        })
+    })
 }
 
 @Composable

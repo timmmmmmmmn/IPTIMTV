@@ -41,6 +41,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -118,15 +119,21 @@ fun Focusable(
     val s by animateFloatAsState(if (focused && Settings.animations.on && !Mobile) scale else 1f, label = "scale")
     val self = remember { FocusRequester() }
     val pressed = remember { mutableStateOf(false) }
+    val coordinates = remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     Box(
         modifier
             .focusRequester(self)
-            .onFocusChanged { if (it.isFocused) Nav.lastFocused = self }
+            .onPlaced { coordinates.value = it }
+            .onFocusChanged {
+                if (it.isFocused) {
+                    Nav.lastFocused = self
+                    focusedCoordinates = coordinates.value
+                }
+            }
             .graphicsLayer { scaleX = s; scaleY = s }
             .clip(shape)
             .background(if (focused) focusedColor else color)
             .then(if (focused && border) Modifier.border(3.dp, Color.White, shape) else Modifier)
-            .then(if (!focused && GlassOn && color != Color.Transparent) Modifier.glassRim(shape) else Modifier)
             .onPreviewKeyEvent {
                 // Alleen reageren op het loslaten van OK als het indrukken ook hier begon. Anders zou het
                 // loslaten na "lang indrukken" meteen het eerste item van het menu dat net openging uitvoeren.

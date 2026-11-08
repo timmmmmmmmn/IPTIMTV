@@ -227,27 +227,19 @@ private fun AppContent(onExit: () -> Unit) {
             delay(6 * 3600_000L)
         }
     }
-    val backdrop = rememberGlassBackdrop()
     Box(Modifier.fillMaxSize().background(C.bg).then(if (Mobile) Modifier.tapHaptics() else Modifier)) {
-        Box(Modifier.fillMaxSize().glassSource(backdrop).background(C.bg)) {
-            when {
-                Library.profiles.isEmpty() -> Box(if (Mobile) Modifier.systemBarsPadding() else Modifier) { WelcomeScreen() }
-                Mobile -> nl.timvanbergen.iptimtv.ui.phone.PhoneMain(onExit)
-                else -> MainScreen(onExit)
-            }
+        when {
+            Library.profiles.isEmpty() -> Box(if (Mobile) Modifier.systemBarsPadding() else Modifier) { WelcomeScreen() }
+            Mobile -> nl.timvanbergen.iptimtv.ui.phone.PhoneMain(onExit)
+            else -> MainScreen(onExit)
         }
-        CompositionLocalProvider(LocalGlass provides backdrop) {
-            Nav.overlays.lastOrNull()?.let { o -> key(o) { OverlayHost(o) } }
-        }
+        Nav.overlays.lastOrNull()?.let { o -> key(o) { OverlayHost(o) } }
         Nav.play?.let { p ->
             // Verbonden met een Chromecast? Dan gaat het daarheen in plaats van op de telefoon.
             if (Mobile && castConnected()) LaunchedEffect(p) { castPlayback(p); Nav.play = null }
             else key(p) { PlayerScreen(p) }
         }
-        // Tijdens het kijken ligt er video onder, en daar kan glas niet doorheen kijken.
-        CompositionLocalProvider(LocalGlass provides backdrop.takeIf { Nav.play == null }) {
-            Reminders.banner?.let { r -> key(r) { ReminderBanner(r, Modifier.align(Alignment.TopCenter)) } }
-        }
+        Reminders.banner?.let { r -> key(r) { ReminderBanner(r, Modifier.align(Alignment.TopCenter)) } }
     }
 }
 
@@ -256,7 +248,13 @@ private fun OverlayHost(o: Overlay) {
     BackHandler { Nav.close() }
     val focus = remember { FocusRequester() }
     var inside by remember { mutableStateOf(false) }
+    // Een glazen menu tekent en bedient zichzelf boven het scherm.
+    val glassMenu = o.isMenu && GlassOn
     LaunchedEffect(Unit) {
+        if (glassMenu) {
+            Nav.restoring = false
+            return@LaunchedEffect
+        }
         delay(20)
         val back = Nav.pendingFocus
         Nav.pendingFocus = null
@@ -275,7 +273,7 @@ private fun OverlayHost(o: Overlay) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(C.bg.copy(alpha = if (!o.isDialog) 1f else if (GlassOn) 0.3f else 0.88f))
+            .background(if (glassMenu) Color.Transparent else C.bg.copy(alpha = if (o.isDialog) 0.88f else 1f))
             .then(if (Mobile && !o.fullBleed) Modifier.systemBarsPadding() else if (Mobile) Modifier.navigationBarsPadding() else Modifier)
             .onFocusChanged { inside = it.hasFocus }
             .focusRequester(focus)
@@ -317,6 +315,10 @@ private fun castPlayback(p: Playback) {
     }, p.index)
 }
 
+private val Overlay.isMenu get() =
+    this is Overlay.ChannelMenu || this is Overlay.GroupEdit || this is Overlay.ProfileMenu ||
+        this is Overlay.ProgramMenu || this is Overlay.RecordingMenu || this is Overlay.WatchMenu
+
 private val Overlay.isDialog get() =
     this is Overlay.ChannelMenu || this is Overlay.TextInput || this is Overlay.GroupEdit || this is Overlay.ProfileMenu ||
         this is Overlay.ProgramMenu || this is Overlay.RecordingMenu || this is Overlay.WatchMenu || this is Overlay.Update ||
@@ -333,19 +335,18 @@ private fun ReminderBanner(r: Reminder, modifier: Modifier) {
         delay(30_000)
         if (Reminders.banner == r) Reminders.banner = null
     }
-    GlassSurface(
-        modifier.then(if (Mobile) Modifier.systemBarsPadding() else Modifier).padding(top = 20.dp, start = 16.dp, end = 16.dp),
-        radius = 20.dp,
-        tint = C.accentDeep,
-        tintOpacity = 0.72f,
+    Row(
+        modifier.then(if (Mobile) Modifier.systemBarsPadding() else Modifier).padding(top = 20.dp, start = 16.dp, end = 16.dp)
+            .background(C.accentDeep, RoundedCornerShape(20.dp))
+            .border(1.dp, C.accent, RoundedCornerShape(20.dp))
+            .padding(horizontal = 22.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.padding(horizontal = 22.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Ic.Ball, C.text, 28.dp)
-            Spacer(Modifier.width(14.dp))
-            Column {
-                T("${r.title} begint over 5 minuten", size = 19.sp, weight = FontWeight.Bold, maxLines = 2)
-                T(r.league + (channel?.let { " · te zien op $it" } ?: ""), size = 14.sp, color = C.text.copy(alpha = 0.85f), maxLines = 2)
-            }
+        Icon(Ic.Ball, C.text, 28.dp)
+        Spacer(Modifier.width(14.dp))
+        Column {
+            T("${r.title} begint over 5 minuten", size = 19.sp, weight = FontWeight.Bold, maxLines = 2)
+            T(r.league + (channel?.let { " · te zien op $it" } ?: ""), size = 14.sp, color = C.text.copy(alpha = 0.85f), maxLines = 2)
         }
     }
 }

@@ -55,8 +55,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent { IptimApp(onExit = { finish() }) }
-        if (BuildConfig.MOBILE && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            nl.timvanbergen.iptimtv.ui.phone.GlassMenus.attach(window.decorView as android.view.ViewGroup)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            nl.timvanbergen.iptimtv.ui.GlassMenus.attach(window.decorView as android.view.ViewGroup)
         }
         handle(intent)
     }
@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
     /** Het glazen menu groeit uit de plek waar je drukte. */
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
         if (BuildConfig.MOBILE && event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
-            nl.timvanbergen.iptimtv.ui.phone.GlassMenus.press(event.rawX, event.rawY)
+            nl.timvanbergen.iptimtv.ui.GlassMenus.press(event.rawX, event.rawY)
         }
         return super.dispatchTouchEvent(event)
     }

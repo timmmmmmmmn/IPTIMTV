@@ -1,12 +1,7 @@
 package nl.timvanbergen.iptimtv.ui.phone
 
 import androidx.activity.compose.BackHandler
-import android.content.res.Resources
-import android.graphics.RectF
-import android.os.Build
-import android.view.ViewGroup
 import androidx.annotation.OptIn as AOptIn
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -14,9 +9,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
-import nl.timvanbergen.iptimtv.glass.GlassMenu
 import nl.timvanbergen.iptimtv.glass.records.GlassMenuItemRecord
 import nl.timvanbergen.iptimtv.ui.C
+import nl.timvanbergen.iptimtv.ui.GlassMenus
 import nl.timvanbergen.iptimtv.ui.GlassOn
 import nl.timvanbergen.iptimtv.ui.GlassSurface
 import nl.timvanbergen.iptimtv.ui.LocalGlass
@@ -127,32 +122,6 @@ private fun GlassNavBar() {
                 }
             }
         }
-    }
-}
-
-/** Het echte glazen menu (Android 13+): groeit uit de plek waar je drukte en vervormt met je vinger mee. */
-@RequiresApi(Build.VERSION_CODES.TIRAMISU)
-object GlassMenus {
-    private var menu: GlassMenu? = null
-    private var x = 0f
-    private var y = 0f
-
-    fun attach(root: ViewGroup) {
-        menu = GlassMenu(root)
-    }
-
-    fun press(rawX: Float, rawY: Float) {
-        x = rawX
-        y = rawY
-    }
-
-    fun show(items: List<GlassMenuItemRecord>, onClosed: () -> Unit = {}, onSelect: (String) -> Unit) {
-        val half = 22f * Resources.getSystem().displayMetrics.density
-        menu?.show(RectF(x - half, y - half, x + half, y + half), items, onClosed, onSelect)
-    }
-
-    fun refresh(items: List<GlassMenuItemRecord>) {
-        menu?.refresh(items)
     }
 }
 
@@ -291,8 +260,9 @@ private fun CastSheetHost() {
 @Composable
 private fun CastBar() {
     val item = Cast.current
-    GlassSurface(Modifier.fillMaxWidth().padding(bottom = 8.dp), radius = 18.dp, tint = MaterialTheme.colorScheme.primaryContainer, tintOpacity = 0.6f) { Row(
-        Modifier.fillMaxWidth().glassRim(RoundedCornerShape(18.dp)).clickable { CastUi.open = true }
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer).clickable { CastUi.open = true }
             .padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -309,7 +279,7 @@ private fun CastBar() {
         }
         if (item != null) IconButton(onClick = { Cast.togglePause() }) { Icon(if (Cast.playing) Ic.Pause else Icons.Filled.PlayArrow, "Pauze") }
         IconButton(onClick = { Cast.disconnect() }) { Icon(Icons.Filled.Close, "Stoppen met casten") }
-    } }
+    }
 }
 
 // ---------- kanaalmenu (lang indrukken) ----------

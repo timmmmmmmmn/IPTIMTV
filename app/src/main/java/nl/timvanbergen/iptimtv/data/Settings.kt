@@ -44,7 +44,7 @@ object Settings {
     // ---------- Weergave ----------
     val uiScale = pick("ui_scale", "Grootte van alles", "Maakt tekst, tegels en knoppen groter of kleiner.", "1.0",
         "0.85" to "Klein", "1.0" to "Normaal", "1.15" to "Groot", "1.3" to "Extra groot")
-    val glass = toggle("glass", "Vloeibaar glas", "Panelen en menu's van glas. Uit = iets sneller op trage tv's.", true)
+    val glass = toggle("glass", "Vloeibaar glas", "De navigatiebalk en uitklapmenu's van glas. Uit = iets sneller op trage tv's.", true)
     val animations = toggle("animations", "Animaties", "Tegels groeien een beetje als je ze aanwijst.", true)
     val showClock = toggle("show_clock", "Klok rechtsboven", "De tijd bovenin het scherm.", true)
     val showNumbers = toggle("show_numbers", "Kanaalnummers", "Nummers voor de kanalen in lijsten.", true)
