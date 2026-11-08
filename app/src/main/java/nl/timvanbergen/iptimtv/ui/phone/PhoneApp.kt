@@ -1,7 +1,28 @@
 package nl.timvanbergen.iptimtv.ui.phone
 
 import androidx.activity.compose.BackHandler
+import android.content.res.Resources
+import android.graphics.RectF
+import android.os.Build
+import android.view.ViewGroup
 import androidx.annotation.OptIn as AOptIn
+import androidx.annotation.RequiresApi
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import nl.timvanbergen.iptimtv.glass.GlassMenu
+import nl.timvanbergen.iptimtv.glass.records.GlassMenuItemRecord
+import nl.timvanbergen.iptimtv.ui.C
+import nl.timvanbergen.iptimtv.ui.GlassOn
+import nl.timvanbergen.iptimtv.ui.GlassSurface
+import nl.timvanbergen.iptimtv.ui.LocalGlass
+import nl.timvanbergen.iptimtv.ui.glassRim
+import nl.timvanbergen.iptimtv.ui.glassSource
+import nl.timvanbergen.iptimtv.ui.rememberGlassBackdrop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -53,27 +74,10 @@ fun PhoneMain(onExit: () -> Unit) {
     BackHandler(enabled = Nav.overlays.isEmpty() && Nav.play == null) {
         if (Nav.tab != Tab.HOME) Nav.tab = Tab.HOME else onExit()
     }
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0),
-        bottomBar = {
-            Column {
-                if (Cast.device != null) CastBar()
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                    dests.forEach { d ->
-                        val selected = Nav.tab == d.tab || (d.tab == Tab.MOVIES && Nav.tab == Tab.SERIES)
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { Nav.tab = d.tab },
-                            icon = { Icon(d.icon, null) },
-                            label = { Text(d.label, maxLines = 1) },
-                        )
-                    }
-                }
-            }
-        },
-    ) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad)) {
+    val backdrop = rememberGlassBackdrop()
+    Box(Modifier.fillMaxSize()) {
+        // De inhoud loopt onder de glazen balk door; de lijsten houden onderaan ruimte vrij.
+        Box(Modifier.fillMaxSize().glassSource(backdrop).background(MaterialTheme.colorScheme.background)) {
             when (Nav.tab) {
                 Tab.HOME -> PhoneHome()
                 Tab.LIVE -> PhoneLive()
@@ -83,8 +87,73 @@ fun PhoneMain(onExit: () -> Unit) {
                 Tab.SETTINGS -> PhoneSettings()
             }
         }
+        CompositionLocalProvider(LocalGlass provides backdrop) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 10.dp)) {
+                if (Cast.device != null) CastBar()
+                GlassNavBar()
+            }
+        }
     }
     CastSheetHost()
+}
+
+/** Ruimte onderin een lijst, zodat de laatste rij boven de glazen balk uit kan scrollen. */
+@Composable
+fun phoneBarSpace(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 92.dp
+
+/** De zwevende balk: de inhoud schuift er zichtbaar onderdoor. */
+@Composable
+private fun GlassNavBar() {
+    val active = dests.indexOfFirst { Nav.tab == it.tab || (it.tab == Tab.MOVIES && Nav.tab == Tab.SERIES) }
+    GlassSurface(Modifier.fillMaxWidth().height(68.dp), radius = 26.dp, panel = false, tint = Color(0xFF0B1714), tintOpacity = 0.42f, blur = 4f, interactive = true) {
+        BoxWithConstraints(Modifier.fillMaxSize().glassRim(RoundedCornerShape(26.dp)).padding(5.dp)) {
+            val cell = maxWidth / dests.size
+            val spot by animateDpAsState(cell * active.coerceAtLeast(0), spring(dampingRatio = 0.72f, stiffness = 500f), label = "tab")
+            if (active >= 0) Box(Modifier.offset(x = spot).width(cell).fillMaxHeight().clip(RoundedCornerShape(21.dp)).background(Color.White.copy(alpha = 0.16f)))
+            Row(Modifier.fillMaxSize()) {
+                dests.forEachIndexed { i, d ->
+                    val selected = i == active
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .clickable(remember { MutableInteractionSource() }, indication = null) { Nav.tab = d.tab },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(d.icon, d.label, tint = if (selected) MaterialTheme.colorScheme.primary else C.text, modifier = Modifier.size(23.dp))
+                        Spacer(Modifier.height(2.dp))
+                        Text(d.label, maxLines = 1, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) MaterialTheme.colorScheme.primary else C.text)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Het echte glazen menu (Android 13+): groeit uit de plek waar je drukte en vervormt met je vinger mee. */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+object GlassMenus {
+    private var menu: GlassMenu? = null
+    private var x = 0f
+    private var y = 0f
+
+    fun attach(root: ViewGroup) {
+        menu = GlassMenu(root)
+    }
+
+    fun press(rawX: Float, rawY: Float) {
+        x = rawX
+        y = rawY
+    }
+
+    fun show(items: List<GlassMenuItemRecord>, onClosed: () -> Unit = {}, onSelect: (String) -> Unit) {
+        val half = 22f * Resources.getSystem().displayMetrics.density
+        menu?.show(RectF(x - half, y - half, x + half, y + half), items, onClosed, onSelect)
+    }
+
+    fun refresh(items: List<GlassMenuItemRecord>) {
+        menu?.refresh(items)
+    }
 }
 
 /** Bovenbalk van een tab, met casten en je account rechts. */
@@ -111,7 +180,7 @@ private fun PhoneSettings() {
             navigationIcon = { IconButton(onClick = { Nav.tab = Tab.HOME }) { Icon(Icons.Filled.ArrowBack, "Terug") } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         )
-        Box(Modifier.weight(1f)) { TabContent(Tab.SETTINGS) }
+        Box(Modifier.weight(1f).padding(bottom = phoneBarSpace())) { TabContent(Tab.SETTINGS) }
     }
 }
 
@@ -148,6 +217,33 @@ private fun CastSheetHost() {
     DisposableEffect(Unit) {
         Cast.startSearch()
         onDispose { Cast.stopSearch() }
+    }
+    if (GlassOn) {
+        val names = Cast.devices.map { it.name }
+        val rows = if (Cast.device != null) {
+            listOfNotNull(
+                GlassMenuItemRecord(heading = true, title = "Verbonden met ${Cast.device}"),
+                Cast.current?.let { GlassMenuItemRecord(heading = true, title = it.title) },
+                GlassMenuItemRecord(id = "stop", title = "Stoppen met casten", destructive = true),
+            )
+        } else {
+            listOf(GlassMenuItemRecord(heading = true, title = if (names.isEmpty()) "Zoeken naar apparaten…" else "Casten naar")) +
+                names.mapIndexed { i, n -> GlassMenuItemRecord(id = "d$i", title = n) }
+        }
+        var shown by remember { mutableStateOf(false) }
+        LaunchedEffect(rows.map { it.title }) {
+            if (shown) { GlassMenus.refresh(rows); return@LaunchedEffect }
+            shown = true
+            GlassMenus.show(rows, onClosed = { CastUi.open = false }) { id ->
+                if (id == "stop") Cast.disconnect()
+                else Cast.devices.getOrNull(id.drop(1).toIntOrNull() ?: -1)?.let { r ->
+                    val items = CastUi.sheetFor
+                    Cast.connect(r, items?.getOrNull(CastUi.sheetIndex) ?: CastItem("", "", null, null, false), items.orEmpty(), CastUi.sheetIndex)
+                    if (items != null) Nav.play = null
+                }
+            }
+        }
+        return
     }
     ModalBottomSheet(onDismissRequest = { CastUi.open = false }) {
         Column(Modifier.padding(bottom = 24.dp)) {
@@ -195,9 +291,8 @@ private fun CastSheetHost() {
 @Composable
 private fun CastBar() {
     val item = Cast.current
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer).clickable { CastUi.open = true }
+    GlassSurface(Modifier.fillMaxWidth().padding(bottom = 8.dp), radius = 18.dp, tint = MaterialTheme.colorScheme.primaryContainer, tintOpacity = 0.6f) { Row(
+        Modifier.fillMaxWidth().glassRim(RoundedCornerShape(18.dp)).clickable { CastUi.open = true }
             .padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -214,7 +309,7 @@ private fun CastBar() {
         }
         if (item != null) IconButton(onClick = { Cast.togglePause() }) { Icon(if (Cast.playing) Ic.Pause else Icons.Filled.PlayArrow, "Pauze") }
         IconButton(onClick = { Cast.disconnect() }) { Icon(Icons.Filled.Close, "Stoppen met casten") }
-    }
+    } }
 }
 
 // ---------- kanaalmenu (lang indrukken) ----------
@@ -228,6 +323,26 @@ object ChannelSheet {
 fun ChannelSheetHost() {
     val ch = ChannelSheet.channel ?: return
     val fav = ch.id in Library.favorites
+    if (GlassOn) {
+        LaunchedEffect(ch) {
+            ChannelSheet.channel = null
+            GlassMenus.show(
+                listOf(
+                    GlassMenuItemRecord(heading = true, title = ch.name),
+                    GlassMenuItemRecord(id = "fav", title = if (fav) "Uit Mijn kanalen halen" else "Toevoegen aan Mijn kanalen", icon = "star"),
+                    GlassMenuItemRecord(id = "guide", title = "Programmagids", icon = "clock"),
+                    GlassMenuItemRecord(id = "more", title = "Groepen en meer", icon = "ellipsis"),
+                ),
+            ) { id ->
+                when (id) {
+                    "fav" -> Library.toggleFavorite(ch.id)
+                    "guide" -> Nav.open(Overlay.Guide(ch))
+                    "more" -> Nav.open(Overlay.ChannelMenu(ch))
+                }
+            }
+        }
+        return
+    }
     ModalBottomSheet(onDismissRequest = { ChannelSheet.channel = null }) {
         Row(Modifier.padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             ChannelLogo(ch.logo, ch.name, Modifier.size(64.dp, 44.dp))

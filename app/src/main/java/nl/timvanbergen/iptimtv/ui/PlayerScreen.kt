@@ -105,6 +105,7 @@ import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.media3.ui.SubtitleView
 import kotlinx.coroutines.delay
 import nl.timvanbergen.iptimtv.data.Cloud
@@ -1065,7 +1066,8 @@ private fun TechInfo(player: ExoPlayer, modifier: Modifier) {
 private fun PauseMenu(title: String, entries: List<MenuEntry>, highlighted: Int) {
     Column(
         Modifier.width(if (Mobile) 320.dp else 460.dp).fillMaxHeight()
-            .background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Black.copy(alpha = 0.95f))))
+            .background(Brush.horizontalGradient(if (GlassOn) listOf(Color.Black.copy(alpha = 0.42f), Color.Black.copy(alpha = 0.66f)) else listOf(Color.Black.copy(alpha = 0.75f), Color.Black.copy(alpha = 0.95f))))
+            .then(if (GlassOn) Modifier.glassRim(RectangleShape) else Modifier)
             .padding(top = 32.dp, start = 24.dp, end = 24.dp),
     ) {
         T(title, size = 24.sp, weight = FontWeight.Black)
@@ -1178,7 +1180,8 @@ private fun ChannelPanel(items: List<PlayItem>, current: Int, highlighted: Int, 
     }
     Column(
         Modifier.width(if (Mobile) 340.dp else 560.dp).fillMaxHeight()
-            .background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.95f), Color.Black.copy(alpha = 0.8f))))
+            .background(Brush.horizontalGradient(if (GlassOn) listOf(Color.Black.copy(alpha = 0.66f), Color.Black.copy(alpha = 0.42f)) else listOf(Color.Black.copy(alpha = 0.95f), Color.Black.copy(alpha = 0.8f))))
+            .then(if (GlassOn) Modifier.glassRim(RectangleShape) else Modifier)
             .padding(top = 36.dp, start = 28.dp, end = 20.dp),
     ) {
         T("Kanalen", size = 24.sp, weight = FontWeight.Black)

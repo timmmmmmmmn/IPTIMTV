@@ -11,6 +11,10 @@ Eenvoudige IPTV-app voor Android TV / Google TV én Android-telefoons. Simpel vo
 - **Wedstrijdmeldingen**: 5 minuten voor de aftrap een melding, en tijdens het kijken een banner
 - **Automatische updates** vanuit de GitHub-releases
 
+## Vloeibaar glas
+
+Op Android 13+ zijn de panelen en menu's van glas; uitzetten kan in *Geavanceerd → Weergave*. Op de telefoon ook de zwevende balk en het kanaal- en castmenu, met een trilling bij elke tik. Boven een lopende video is het een doorzichtig paneel met glasrand, omdat Android video niet kan vervagen. Overgenomen uit [expo-glass-custom-menu](https://github.com/rit3zh/expo-glass-custom-menu) (MIT, `glass/LICENSE`), zonder Expo en React Native; Inter valt onder de OFL (`assets/fonts/Inter-OFL.txt`).
+
 ## Web en iPhone
 
 Op **https://iptv.timvanbergen.nl** staat de webversie: inloggen met je IPTIMTV-account en je hebt meteen je logins, kanalen en kijkgeschiedenis.

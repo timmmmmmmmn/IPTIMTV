@@ -70,7 +70,7 @@ fun PhoneVod() {
         }
         LazyVerticalGrid(
             GridCells.Adaptive(108.dp), state = grid, modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = phoneBarSpace()),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (movies) items(cat.moviesByCategory[current].orEmpty(), key = { it.id }) { m ->

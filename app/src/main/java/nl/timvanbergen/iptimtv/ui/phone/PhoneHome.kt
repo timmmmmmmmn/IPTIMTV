@@ -60,7 +60,7 @@ fun PhoneHome() {
     val recordings = if (Settings.showRecordings.on) Recordings.finished else emptyList()
     val live = if (SportState.day == 0) SportState.matches.orEmpty().filter { it.live } else emptyList()
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = phoneBarSpace())) {
         item(key = "head") {
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

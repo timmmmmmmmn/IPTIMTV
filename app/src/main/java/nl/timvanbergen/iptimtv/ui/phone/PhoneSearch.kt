@@ -75,7 +75,7 @@ fun PhoneSearch() {
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { focusManager.clearFocus() }),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focus),
         )
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = phoneBarSpace())) {
             if (query.length >= 2 && found.isEmpty) item { EmptyState("Niets gevonden", "Geen resultaten voor \"$query\".") }
             if (query.length < 2) item { EmptyState("Waar ben je naar op zoek?", "Zoek op een kanaal, een programma in de gids, een film of een serie.") }
             if (found.channels.isNotEmpty()) {

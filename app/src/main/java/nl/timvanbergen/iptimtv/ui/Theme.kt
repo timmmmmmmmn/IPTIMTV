@@ -126,6 +126,7 @@ fun Focusable(
             .clip(shape)
             .background(if (focused) focusedColor else color)
             .then(if (focused && border) Modifier.border(3.dp, Color.White, shape) else Modifier)
+            .then(if (!focused && GlassOn && color != Color.Transparent) Modifier.glassRim(shape) else Modifier)
             .onPreviewKeyEvent {
                 // Alleen reageren op het loslaten van OK als het indrukken ook hier begon. Anders zou het
                 // loslaten na "lang indrukken" meteen het eerste item van het menu dat net openging uitvoeren.

@@ -56,7 +56,7 @@ fun PhoneLive() {
             }
         }
         Spacer(Modifier.height(4.dp))
-        LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+        LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = phoneBarSpace())) {
             itemsIndexed(channels, key = { _, ch -> ch.id }) { i, ch ->
                 val fav = ch.id in Library.favorites
                 ChannelRow(

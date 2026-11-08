@@ -79,19 +79,19 @@ import nl.timvanbergen.iptimtv.data.Library
 @Composable
 fun DialogFrame(title: String, width: Int = 620, content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize().padding(if (Mobile) 12.dp else 0.dp), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier
-                .widthIn(max = width.dp)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .background(C.panel, RoundedCornerShape(22.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(22.dp))
-                .padding(if (Mobile) 22.dp else 36.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            T(title, size = 26.sp, weight = FontWeight.Bold, maxLines = 2)
-            Spacer(Modifier.height(4.dp))
-            content()
+        GlassSurface(Modifier.widthIn(max = width.dp).fillMaxWidth(), radius = 22.dp) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .glassRim(RoundedCornerShape(22.dp))
+                    .padding(if (Mobile) 22.dp else 36.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                T(title, size = 26.sp, weight = FontWeight.Bold, maxLines = 2)
+                Spacer(Modifier.height(4.dp))
+                content()
+            }
         }
     }
 }

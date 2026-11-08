@@ -53,7 +53,7 @@ fun PhoneSport() {
             all.isEmpty() -> EmptyState("Geen wedstrijden", "Er zijn op deze dag geen wedstrijden in de grote competities.", "Opnieuw laden") {
                 SportState.matches = null; SportState.loadedAt = 0
             }
-            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = phoneBarSpace())) {
                 shown.groupBy { it.league }.forEach { (league, matches) ->
                     item(key = "h" + league.id) {
                         Text(league.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,

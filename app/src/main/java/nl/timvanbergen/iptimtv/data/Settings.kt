@@ -44,6 +44,7 @@ object Settings {
     // ---------- Weergave ----------
     val uiScale = pick("ui_scale", "Grootte van alles", "Maakt tekst, tegels en knoppen groter of kleiner.", "1.0",
         "0.85" to "Klein", "1.0" to "Normaal", "1.15" to "Groot", "1.3" to "Extra groot")
+    val glass = toggle("glass", "Vloeibaar glas", "Panelen en menu's van glas. Uit = iets sneller op trage tv's.", true)
     val animations = toggle("animations", "Animaties", "Tegels groeien een beetje als je ze aanwijst.", true)
     val showClock = toggle("show_clock", "Klok rechtsboven", "De tijd bovenin het scherm.", true)
     val showNumbers = toggle("show_numbers", "Kanaalnummers", "Nummers voor de kanalen in lijsten.", true)
@@ -139,7 +140,7 @@ object Settings {
     val countLive = toggle("count_live", "Live tv meetellen", "Ook live kijken telt mee voor je kijktijd.", true)
 
     val sections = listOf(
-        Section("Weergave", "Grootte, animaties en wat je ziet", listOf(uiScale, animations, showClock, showNumbers, showEpgInLists, showLogos, showRatings, tabOnFocus)),
+        Section("Weergave", "Grootte, animaties en wat je ziet", listOf(uiScale, glass, animations, showClock, showNumbers, showEpgInLists, showLogos, showRatings, tabOnFocus)),
         Section("Startscherm", "Wat er op Start staat", listOf(showContinue, showRecordings, showStats, startup)),
         Section("Speler", "Bediening tijdens het kijken", listOf(okLive, matchTable, zapDirection, zapWrap, infoTime, resize, seekBack, seekForward, autoNext, resumeMode, playerClock, techInfo)),
         Section("Geluid en ondertitels", "Talen en leesbaarheid", listOf(audioLang, subLang, subSize, subBackground)),
