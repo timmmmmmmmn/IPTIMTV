@@ -149,8 +149,9 @@ private fun ProgramLine(p: Program, ch: Channel) {
     Focusable(
         onClick = { if (live) Nav.playChannels(listOf(ch), ch) else Nav.open(Overlay.ProgramMenu(ch, p)) },
         onLongClick = { Nav.open(Overlay.ProgramMenu(ch, p)) },
-        modifier = Modifier.padding(horizontal = Pad).fillMaxWidth().height(78.dp),
+        modifier = Modifier.padding(horizontal = Pad).fillMaxWidth().height(82.dp),
         scale = 1.02f,
+        kleur = Modifier.randkleur(rememberDuo(ch.logo, ch.name)),
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             T(
@@ -166,7 +167,7 @@ private fun ProgramLine(p: Program, ch: Channel) {
             }
             Column(Modifier.weight(1f)) {
                 T(p.title, size = 18.sp, weight = FontWeight.Bold)
-                T("${ch.name} · ${clock(p.start)} – ${clock(p.stop)}", size = 14.sp, color = C.dim)
+                T("${ch.name} · ${clock(p.start)} – ${clock(p.stop)}", size = 14.sp, color = C.text.copy(alpha = .75f))
             }
             if (live && !Mobile) ProgressBar(p.progress(), Modifier.width(160.dp))
         }
@@ -185,7 +186,7 @@ fun ChannelGuide(ch: Channel) {
     val nowIndex = programs?.indexOfFirst { it.stop > System.currentTimeMillis() }?.coerceAtLeast(0) ?: 0
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     LaunchedEffect(programs) { if (programs != null && nowIndex > 0) listState.scrollToItem(nowIndex) }
-    Column(Modifier.fillMaxSize().padding(horizontal = Pad + if (Mobile) 0.dp else 8.dp, vertical = if (Mobile) 8.dp else 36.dp)) {
+    Column(Modifier.fillMaxSize().hemel(rememberDuo(ch.logo, ch.name), 380.dp, .6f).padding(horizontal = Pad + if (Mobile) 0.dp else 8.dp, vertical = if (Mobile) 8.dp else 36.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Logo(ch.logo, ch.name, Modifier.size(if (Mobile) 90.dp else 150.dp, if (Mobile) 52.dp else 86.dp))
             Spacer(Modifier.width(if (Mobile) 14.dp else 24.dp))

@@ -30,6 +30,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -102,7 +103,7 @@ fun SportScreen() {
                     if (m.league.id != last) {
                         last = m.league.id
                         item(key = "h" + m.league.id) {
-                            T(m.league.name, Modifier.padding(start = Pad, top = 14.dp, bottom = 4.dp), size = 20.sp, weight = FontWeight.Bold, color = C.accent)
+                            T(m.league.name, Modifier.padding(start = Pad, top = 14.dp, bottom = 4.dp), size = 22.sp, weight = FontWeight.Bold)
                         }
                     }
                     item(key = m.league.id + m.home.name + m.start) { MatchLine(m) }
@@ -116,14 +117,15 @@ fun SportScreen() {
 private fun MatchLine(m: Match) {
     Focusable(
         onClick = { Nav.open(Overlay.MatchInfo(m)) },
-        modifier = Modifier.padding(horizontal = Pad).fillMaxWidth().height(if (Mobile) 72.dp else 84.dp),
+        modifier = Modifier.padding(horizontal = Pad).fillMaxWidth().height(if (Mobile) 72.dp else 88.dp),
         scale = 1.02f,
+        kleur = Modifier.randkleur(matchduo(m), 1.2f),
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(if (Mobile) 56.dp else 110.dp)) {
                 when (m.state) {
-                    "in" -> { T("LIVE", size = 14.sp, weight = FontWeight.Black, color = C.live); T(m.detail, size = 13.sp, color = C.dim) }
-                    "post" -> T("Afgelopen", size = 14.sp, color = C.dim)
+                    "in" -> { T("LIVE", size = 14.sp, weight = FontWeight.Black, color = C.live); T(m.detail, size = 13.sp, color = C.text.copy(alpha = .8f)) }
+                    "post" -> T("Afgelopen", size = 14.sp, color = C.text.copy(alpha = .75f))
                     else -> T(clock(m.start), size = if (Mobile) 16.sp else 20.sp, weight = FontWeight.Bold)
                 }
             }
@@ -170,12 +172,13 @@ fun MatchInfo(m: Match) {
         value = Sport.channelsFor(m, Library.catalog, Library.epg)
     }
     Column(Modifier.fillMaxSize().padding(horizontal = Pad, vertical = if (Mobile) 12.dp else 32.dp)) {
-        T(m.league.name, color = C.accent, weight = FontWeight.Bold)
+        T(m.league.name, size = 24.sp, weight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.widthIn(max = 1000.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(C.surface)
+            .gloed(matchduo(m)).padding(horizontal = 28.dp, vertical = 34.dp)) {
             TeamSide(m.home, Modifier.weight(1f), alignEnd = true)
             T(if (m.state == "pre") clock(m.start) else "${m.home.score ?: 0} - ${m.away.score ?: 0}",
-                Modifier.padding(horizontal = 16.dp), size = if (Mobile) 22.sp else 34.sp, weight = FontWeight.Black)
+                Modifier.padding(horizontal = 16.dp), size = if (Mobile) 22.sp else 44.sp, weight = FontWeight.Black)
             TeamSide(m.away, Modifier.weight(1f), alignEnd = false)
         }
         if (m.state == "in") T("Live · ${m.detail}", color = C.live, weight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
@@ -213,17 +216,18 @@ fun MatchInfo(m: Match) {
                             modifier = Modifier.fillMaxWidth().height(if (Mobile) 64.dp else 76.dp)
                                 .then(if (i == 0) Modifier.focusRequester(focus) else Modifier),
                             scale = 1.02f,
+                            kleur = Modifier.randkleur(rememberDuo(h.channel.logo, h.channel.name)),
                         ) {
                             Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Logo(h.channel.logo, h.channel.name, Modifier.size(if (Mobile) 72.dp else 96.dp, if (Mobile) 42.dp else 54.dp))
                                 Spacer(Modifier.width(16.dp))
                                 Column(Modifier.weight(1f)) {
                                     T(h.channel.name, size = 18.sp, weight = FontWeight.Bold)
-                                    T(h.reason, size = 14.sp, color = C.accent)
+                                    T(h.reason, size = 14.sp, color = C.text.copy(alpha = .75f))
                                 }
                                 h.country?.let { c ->
                                     T(countryName(c), size = 13.sp, weight = FontWeight.Bold, color = C.text,
-                                        modifier = Modifier.background(C.surfaceHi, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 4.dp))
+                                        modifier = Modifier.background(C.text.copy(alpha = .14f), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 4.dp))
                                 }
                             }
                         }

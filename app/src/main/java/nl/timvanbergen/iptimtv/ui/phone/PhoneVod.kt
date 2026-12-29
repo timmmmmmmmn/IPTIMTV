@@ -1,6 +1,5 @@
 package nl.timvanbergen.iptimtv.ui.phone
 
-import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,12 +17,18 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
-import androidx.compose.material3.Tab as M3Tab
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.Role
+import nl.timvanbergen.iptimtv.ui.C
+import nl.timvanbergen.iptimtv.ui.Merk
+import nl.timvanbergen.iptimtv.ui.hemel
+import nl.timvanbergen.iptimtv.ui.rememberDuo
+import nl.timvanbergen.iptimtv.ui.vloeiend
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -54,10 +59,19 @@ fun PhoneVod() {
 
     Column(Modifier.fillMaxSize()) {
         PhoneTopBar("Films & series")
-        PrimaryTabRow(selectedTabIndex = if (movies) 0 else 1, containerColor = MaterialTheme.colorScheme.background) {
-            val dim = MaterialTheme.colorScheme.onSurfaceVariant
-            M3Tab(selected = movies, onClick = { Nav.tab = Tab.MOVIES }, text = { Text("Films (${cat.movies.size})") }, unselectedContentColor = dim)
-            M3Tab(selected = !movies, onClick = { Nav.tab = Tab.SERIES }, text = { Text("Series (${cat.shows.size})") }, unselectedContentColor = dim)
+        // Films en series naast elkaar, daaronder de soorten.
+        Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(CircleShape).background(C.text.copy(alpha = .11f)).padding(4.dp)) {
+            listOf(Triple(Tab.MOVIES, "Films", cat.movies.size), Triple(Tab.SERIES, "Series", cat.shows.size)).forEach { (tab, naam, aantal) ->
+                val aan = Nav.tab == tab
+                Row(
+                    Modifier.weight(1f).height(42.dp).clip(CircleShape).then(if (aan) Modifier.background(Merk) else Modifier)
+                        .selectable(aan, role = Role.Tab) { Nav.tab = tab },
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text(naam, style = MaterialTheme.typography.titleSmall)
+                    if (aantal > 0) Text("  $aantal", style = MaterialTheme.typography.labelMedium, color = C.text.copy(alpha = .7f))
+                }
+            }
         }
         if (cats.isEmpty()) {
             EmptyState(if (Library.loading != null) "Laden…" else if (movies) "Geen films" else "Geen series")
@@ -65,11 +79,11 @@ fun PhoneVod() {
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(cats, key = { it.id }) { c ->
-                FilterChip(selected = current == c.id, onClick = { selected = c.id }, label = { Text(c.name, maxLines = 1) })
+                Pil(c.name, current == c.id) { selected = c.id }
             }
         }
         LazyVerticalGrid(
-            GridCells.Adaptive(108.dp), state = grid, modifier = Modifier.fillMaxSize(),
+            GridCells.Adaptive(104.dp), state = grid, modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = phoneBarSpace()),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -84,9 +98,9 @@ fun PhoneVod() {
 
 @Composable
 fun PosterCard(poster: String?, name: String, rating: String?, onClick: () -> Unit) {
-    Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+    Column(Modifier.clip(RoundedCornerShape(16.dp, 16.dp, 8.dp, 8.dp)).clickable(onClick = onClick)) {
         Box {
-            PosterImage(poster, name, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)))
+            PosterImage(poster, name, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(16.dp)))
             val r = rating?.toFloatOrNull()
             if (r != null && r > 0 && Settings.showRatings.on) Row(
                 Modifier.align(Alignment.TopEnd).padding(6.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.7f))
@@ -98,22 +112,17 @@ fun PosterCard(poster: String?, name: String, rating: String?, onClick: () -> Un
                 Text(if (r >= 10) "${r.toInt()}" else "%.1f".format(r), style = MaterialTheme.typography.labelSmall, color = Color.White)
             }
         }
-        Text(name, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp))
+        Text(name, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, start = 4.dp, end = 4.dp, bottom = 4.dp))
     }
 }
 
-/** Kop van een film of serie: de poster vervaagd op de achtergrond, scherp ervoor. */
+/** Kop van een film of serie: de poster met de titel ernaast. */
 @Composable
 private fun DetailHeader(poster: String?, title: String, rating: String?, extra: String?) {
-    Box(Modifier.fillMaxWidth().height(300.dp)) {
-        if (poster != null) AsyncImage(
-            poster, null, contentScale = ContentScale.Crop,
-            modifier = Modifier.matchParentSize().then(if (Build.VERSION.SDK_INT >= 31) Modifier.blur(28.dp) else Modifier),
-            alpha = 0.55f,
-        )
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.background))))
+    // De gloed achter de kop komt uit de poster en loopt door achter de rest van de pagina.
+    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 62.dp)) {
         Row(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp), verticalAlignment = Alignment.Bottom) {
-            PosterImage(poster, title, Modifier.width(118.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)))
+            PosterImage(poster, title, Modifier.width(128.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(16.dp)))
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f).padding(bottom = 6.dp)) {
                 Text(title, style = MaterialTheme.typography.headlineSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -127,11 +136,12 @@ private fun DetailHeader(poster: String?, title: String, rating: String?, extra:
                     modifier = Modifier.padding(top = 4.dp))
             }
         }
-        FilledTonalIconButton(onClick = { Nav.close() }, modifier = Modifier.statusBarsPadding().padding(8.dp)) {
-            Icon(Icons.Filled.ArrowBack, "Terug")
-        }
     }
 }
+
+@Composable
+private fun Terugknop() = Box(Modifier.statusBarsPadding().padding(8.dp).size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = .35f)).clickable { Nav.close() },
+    contentAlignment = Alignment.Center) { Icon(Icons.Filled.ArrowBack, "Terug") }
 
 @Composable
 fun PhoneMovie(m: Movie) {
@@ -142,25 +152,16 @@ fun PhoneMovie(m: Movie) {
         if (p?.type == SourceType.XTREAM) value = withContext(Dispatchers.IO) { runCatching { Xtream.moviePlot(p, m.id) }.getOrNull() }
     }
     val item = PlayItem(m.name, m.url, m.poster, key = key, kind = "movie", image = m.poster)
+    Box(Modifier.fillMaxSize().hemel(vloeiend(rememberDuo(m.poster, m.name)), 480.dp, .7f)) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item { DetailHeader(m.poster, m.name, m.rating, null) }
         item {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                Button(
-                    onClick = { Nav.play = Playback(listOf(item), 0, live = false, startAt = if (Settings.resumeMode.value == "start") 0 else resume) },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) {
-                    Icon(Icons.Filled.PlayArrow, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (resume > 0) "Verder kijken (${duration(resume)})" else "Afspelen")
+                Hoofdknop(if (resume > 0) "Verder kijken (${duration(resume)})" else "Afspelen", Icons.Filled.PlayArrow, Modifier.fillMaxWidth()) {
+                    Nav.play = Playback(listOf(item), 0, live = false, startAt = if (Settings.resumeMode.value == "start") 0 else resume)
                 }
-                if (resume > 0) OutlinedButton(
-                    onClick = { Nav.play = Playback(listOf(item), 0, live = false) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp),
-                ) {
-                    Icon(Icons.Filled.Refresh, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Vanaf het begin")
+                if (resume > 0) Zijknop("Vanaf het begin", Icons.Filled.Refresh, Modifier.padding(top = 8.dp).fillMaxWidth()) {
+                    Nav.play = Playback(listOf(item), 0, live = false)
                 }
                 Spacer(Modifier.height(20.dp))
                 when (val p = plot) {
@@ -169,6 +170,8 @@ fun PhoneMovie(m: Movie) {
                 }
             }
         }
+    }
+    Terugknop()
     }
 }
 
@@ -184,6 +187,7 @@ fun PhoneShow(s: Show) {
     val currentSeason = season ?: seasons.firstOrNull()
     val shown = episodes.orEmpty().filter { it.season == currentSeason }
 
+    Box(Modifier.fillMaxSize().hemel(vloeiend(rememberDuo(s.poster, s.name)), 480.dp, .7f)) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item { DetailHeader(s.poster, s.name, s.rating, episodes?.let { "${seasons.size} seizoen${if (seasons.size == 1) "" else "en"} · ${it.size} afleveringen" }) }
         if (s.plot != null) item {
@@ -197,13 +201,15 @@ fun PhoneShow(s: Show) {
                 if (seasons.size > 1) item {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(seasons) { n ->
-                            FilterChip(selected = n == currentSeason, onClick = { season = n }, label = { Text(if (n > 0) "Seizoen $n" else "Afleveringen") })
+                            Pil(if (n > 0) "Seizoen $n" else "Afleveringen", n == currentSeason) { season = n }
                         }
                     }
                 }
                 items(shown, key = { it.id }) { e -> EpisodeRow(s, e, shown) }
             }
         }
+    }
+    Terugknop()
     }
 }
 

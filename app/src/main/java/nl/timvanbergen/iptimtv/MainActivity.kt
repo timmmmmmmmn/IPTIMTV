@@ -46,7 +46,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (BuildConfig.MOBILE) {
-            enableEdgeToEdge()
+            // De app is altijd donker, dus de icoontjes in de statusbalk altijd licht.
+            val donker = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            enableEdgeToEdge(donker, donker)
             WindowCompat.getInsetsController(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
         } else {
             WindowCompat.getInsetsController(window, window.decorView).apply {

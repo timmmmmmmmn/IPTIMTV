@@ -13,9 +13,13 @@ Eenvoudige IPTV-app voor Android TV / Google TV én Android-telefoons. Simpel vo
 
 ## Vloeibaar glas
 
-Op de telefoon is de zwevende balk die uit Dartscheme (`ui/phone/PhoneBar.kt`), met zoeken als losse knop.
+De zwevende balk komt uit Dartscheme (`ui/phone/PhoneBar.kt`). Op de telefoon staat zoeken als losse knop ernaast; op de tv is het dezelfde glazen pil met een lens die met de afstandsbediening meeschuift (`TvBalk` in `ui/AppScreen.kt`).
 
 Op Android 13+ zijn de keuzemenu's van glas, op de tv met de afstandsbediening te bedienen. Uitzetten kan in *Geavanceerd → Weergave*. Overgenomen uit [expo-glass-custom-menu](https://github.com/rit3zh/expo-glass-custom-menu) (MIT, `glass/LICENSE`), zonder Expo en React Native; Inter valt onder de OFL (`assets/fonts/Inter-OFL.txt`).
+
+## Kleuren en letters
+
+De verlopen (`ui/Verloop.kt`) komen uit wat je ziet: het zenderlogo, de poster of de clubkleuren. Het lettertype is Google Sans Flex (OFL, `licenties/google-sans-flex-OFL.txt`).
 
 ## Web en iPhone
 

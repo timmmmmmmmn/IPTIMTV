@@ -7,12 +7,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -20,7 +21,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import nl.timvanbergen.iptimtv.data.*
+import nl.timvanbergen.iptimtv.ui.C
 import nl.timvanbergen.iptimtv.ui.Nav
+import nl.timvanbergen.iptimtv.ui.gloed
+import nl.timvanbergen.iptimtv.ui.matchduo
+import nl.timvanbergen.iptimtv.ui.randkleur
+import nl.timvanbergen.iptimtv.ui.rememberDuo
 import nl.timvanbergen.iptimtv.ui.SportState
 import nl.timvanbergen.iptimtv.ui.clock
 import nl.timvanbergen.iptimtv.ui.countryName
@@ -37,15 +43,15 @@ fun PhoneSport() {
         PhoneTopBar("Sport")
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(listOf(-1 to "Gisteren", 0 to "Vandaag", 1 to "Morgen")) { (d, label) ->
-                FilterChip(selected = SportState.day == d, onClick = {
+                Pil(label, SportState.day == d) {
                     if (SportState.day != d) { SportState.day = d; SportState.matches = null; SportState.league = null }
-                }, label = { Text(label) })
+                }
             }
         }
-        if (leagues.size > 1) LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { FilterChip(selected = SportState.league == null, onClick = { SportState.league = null }, label = { Text("Alles") }) }
+        if (leagues.size > 1) LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { Pil("Alles", SportState.league == null) { SportState.league = null } }
             items(leagues, key = { it.id }) { l ->
-                FilterChip(selected = SportState.league == l.id, onClick = { SportState.league = l.id }, label = { Text(l.name) })
+                Pil(l.name, SportState.league == l.id) { SportState.league = l.id }
             }
         }
         when {
@@ -56,16 +62,11 @@ fun PhoneSport() {
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = phoneBarSpace())) {
                 shown.groupBy { it.league }.forEach { (league, matches) ->
                     item(key = "h" + league.id) {
-                        Text(league.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 8.dp))
+                        Text(league.name, style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 8.dp))
                     }
                     item(key = "c" + league.id) {
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                            matches.forEachIndexed { i, m ->
-                                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                MatchRow(m)
-                            }
-                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { matches.forEach { m -> MatchRow(m) } }
                     }
                 }
             }
@@ -76,13 +77,13 @@ fun PhoneSport() {
 @Composable
 private fun MatchRow(m: Match) {
     Row(
-        Modifier.fillMaxWidth().clickable { Nav.open(Overlay.MatchInfo(m)) }.padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clip(Rond).background(C.surface).randkleur(matchduo(m)).clickable { Nav.open(Overlay.MatchInfo(m)) }.padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.width(58.dp)) {
             when (m.state) {
-                "in" -> { LivePill(); Text(m.detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
-                "post" -> Text("Einde", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                "in" -> { LivePill(); Text(m.detail, style = MaterialTheme.typography.labelSmall, color = C.text.copy(alpha = .8f), maxLines = 1) }
+                "post" -> Text("Einde", style = MaterialTheme.typography.labelLarge, color = C.text.copy(alpha = .75f))
                 else -> Text(clock(m.start), style = MaterialTheme.typography.titleMedium)
             }
         }
@@ -101,20 +102,15 @@ private fun MatchRow(m: Match) {
 }
 
 /** Een wedstrijd: groot de stand, een herinnering, en de zenders waarop hij is. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PhoneMatch(m: Match) {
     val context = LocalContext.current
     val hits by produceState<List<SportHit>?>(null, m) { value = Sport.channelsFor(m, Library.catalog, Library.epg) }
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text(m.league.name) },
-            navigationIcon = { IconButton(onClick = { Nav.close() }) { Icon(Icons.Filled.ArrowBack, "Terug") } },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-        )
+        Kop(m.league.name, terug = { Nav.close() })
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(Rond).background(C.surface).gloed(matchduo(m)).padding(horizontal = 12.dp, vertical = 26.dp), verticalAlignment = Alignment.CenterVertically) {
                     BigTeam(m.home, Modifier.weight(1f))
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(if (m.state == "pre") clock(m.start) else "${m.home.score ?: 0} - ${m.away.score ?: 0}",
@@ -128,18 +124,11 @@ fun PhoneMatch(m: Match) {
                 }
                 if (m.state == "pre" && m.start > System.currentTimeMillis()) {
                     val on = Reminders.has(m)
-                    FilledTonalButton(
-                        onClick = {
+                    Zijknop(if (on) "Herinnering staat aan" else "Herinner me 5 min van tevoren", Icons.Filled.Notifications, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()) {
                             if (!on && Build.VERSION.SDK_INT >= 33) (context as? android.app.Activity)?.requestPermissions(
                                 arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7,
                             )
                             Reminders.toggle(m)
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    ) {
-                        Icon(Icons.Filled.Notifications, null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(if (on) "Herinnering staat aan" else "Herinner me 5 min van tevoren")
                     }
                 }
                 Text("Hier is hij te zien", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 20.dp, top = 24.dp, bottom = 6.dp))
@@ -149,14 +138,19 @@ fun PhoneMatch(m: Match) {
                 list == null -> item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
                 list.isEmpty() -> item { EmptyState("Geen zender gevonden", "Geen kanaal gevonden dat deze wedstrijd uitzendt.") }
                 else -> items(list, key = { it.channel.id }) { h ->
-                    ListItem(
-                        headlineContent = { Text(h.channel.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        supportingContent = { Text(h.reason, color = MaterialTheme.colorScheme.primary, maxLines = 2) },
-                        leadingContent = { ChannelLogo(h.channel.logo, h.channel.name, Modifier.size(56.dp, 40.dp)) },
-                        trailingContent = h.country?.let { c -> { AssistChip(onClick = {}, label = { Text(countryName(c)) }) } },
-                        modifier = Modifier.clickable { Nav.close(); Nav.playChannels(list.map { it.channel }, h.channel) },
-                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                    )
+                    Row(
+                        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(Rond).background(C.surface)
+                            .randkleur(rememberDuo(h.channel.logo, h.channel.name))
+                            .clickable { Nav.close(); Nav.playChannels(list.map { it.channel }, h.channel) }.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ChannelLogo(h.channel.logo, h.channel.name, Modifier.size(76.dp, 54.dp))
+                        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                            Text(h.channel.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(h.reason, style = MaterialTheme.typography.bodyMedium, color = C.text.copy(alpha = .75f), maxLines = 2)
+                        }
+                        h.country?.let { Text(countryName(it), style = MaterialTheme.typography.labelMedium, color = C.text.copy(alpha = .75f), modifier = Modifier.padding(end = 6.dp)) }
+                    }
                 }
             }
         }

@@ -17,7 +17,7 @@ import java.time.format.DateTimeFormatter
  */
 class League(val id: String, val name: String, val country: String?, val words: List<String>, val broadcasters: List<String>)
 
-class Team(val name: String, val short: String, val logo: String?, val score: String?)
+class Team(val name: String, val short: String, val logo: String?, val score: String?, val kleur: String? = null, val kleur2: String? = null)
 
 class Match(
     val league: League,
@@ -80,7 +80,8 @@ object Sport {
                                     if (t.optString("homeAway") == side) {
                                         val tt = t.getJSONObject("team")
                                         return Team(tt.optString("displayName"), tt.optString("shortDisplayName"),
-                                            tt.optString("logo").takeIf { it.isNotBlank() }, t.optString("score").takeIf { it.isNotBlank() })
+                                            tt.optString("logo").takeIf { it.isNotBlank() }, t.optString("score").takeIf { it.isNotBlank() },
+                                            tt.optString("color").takeIf { it.isNotBlank() }, tt.optString("alternateColor").takeIf { it.isNotBlank() })
                                     }
                                 }
                                 return Team("?", "?", null, null)

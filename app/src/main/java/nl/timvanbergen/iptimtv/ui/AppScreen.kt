@@ -36,7 +36,14 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import nl.timvanbergen.iptimtv.ui.phone.glasplaat
+import nl.timvanbergen.iptimtv.ui.phone.veer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -264,9 +271,10 @@ private fun OverlayHost(o: Overlay) {
         }
         Nav.restoring = false
         // Zat er nog een tekstveld of iets anders vast aan de focus? Dan nog even doorproberen.
-        repeat(10) {
+        // Ook later: komt het startscherm eronder pas klaar als dit venster al open is, dan mag dat de focus niet houden.
+        while (!Mobile) {
             delay(150)
-            if (!inside && !Mobile) runCatching { focus.requestFocus() }
+            if (!inside && Nav.play == null) runCatching { focus.requestFocus() }
         }
     }
     // Focus blijft binnen het bovenste scherm; het hoofdscherm eronder is onbereikbaar.
@@ -274,6 +282,8 @@ private fun OverlayHost(o: Overlay) {
         Modifier
             .fillMaxSize()
             .background(if (glassMenu) Color.Transparent else C.bg.copy(alpha = if (o.isDialog) 0.88f else 1f))
+            // Tikken naast een venster sluit het, en komt nooit bij het scherm erachter terecht.
+            .then(if (Mobile && !glassMenu) Modifier.pointerInput(o) { detectTapGestures { if (o.isDialog) Nav.close() } } else Modifier)
             .then(if (Mobile && !o.fullBleed) Modifier.systemBarsPadding() else if (Mobile) Modifier.navigationBarsPadding() else Modifier)
             .onFocusChanged { inside = it.hasFocus }
             .focusRequester(focus)
@@ -337,8 +347,7 @@ private fun ReminderBanner(r: Reminder, modifier: Modifier) {
     }
     Row(
         modifier.then(if (Mobile) Modifier.systemBarsPadding() else Modifier).padding(top = 20.dp, start = 16.dp, end = 16.dp)
-            .background(C.accentDeep, RoundedCornerShape(20.dp))
-            .border(1.dp, C.accent, RoundedCornerShape(20.dp))
+            .background(Merk, RoundedCornerShape(26.dp))
             .padding(horizontal = 22.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -406,6 +415,11 @@ private fun MainScreen(onExit: () -> Unit) {
                 runCatching { tabFocus.getValue(Nav.tab).requestFocus() }
             }
             delay(30)
+            // Het vlak onthoudt zelf ook een plek en kan daar uitkomen; dan nog één keer naar waar je echt was.
+            if (ok && Nav.lastFocused !== back) {
+                runCatching { back?.requestFocus() }
+                delay(30)
+            }
             Nav.restoring = false
         }
     }
@@ -414,20 +428,20 @@ private fun MainScreen(onExit: () -> Unit) {
         runCatching { tabFocus.getValue(Tab.HOME).requestFocus() }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    // Op Start komt de kleur boven in beeld van de zender waar je op staat, anders van het tabblad.
+    val sfeer = if (Nav.tab == Tab.HOME) Uitgelicht.duo ?: lucht(Tab.HOME) else lucht(Nav.tab)
+    Column(Modifier.fillMaxSize().hemel(vloeiend(sfeer), 430.dp, .55f)) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(start = 44.dp, end = 48.dp, top = 22.dp, bottom = 10.dp)
+                .padding(start = 44.dp, end = 48.dp, top = 24.dp, bottom = 12.dp)
                 .onFocusChanged { tabsFocused = it.hasFocus }
                 .focusGroup(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Brand()
             Spacer(Modifier.width(28.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                Tab.entries.forEach { t -> TabButton(t, tabFocus.getValue(t)) }
-            }
+            Box(Modifier.weight(1f)) { TvBalk(tabFocus) }
             StatusArea()
         }
         Box(
@@ -445,7 +459,7 @@ private fun MainScreen(onExit: () -> Unit) {
 
 /** Het logo linksboven. */
 @Composable
-fun Brand(height: Int = 46) {
+fun Brand(height: Int = 60) {
     Image(
         painterResource(R.drawable.logo_inapp),
         contentDescription = "IPTIMTV",
@@ -454,8 +468,39 @@ fun Brand(height: Int = 46) {
     )
 }
 
+/**
+ * De glazen balk van de telefoon, voor de tv: een doorschijnende pil met een lens die meeschuift.
+ * Sta je met de afstandsbediening in de balk, dan is de lens wit; anders is hij van glas.
+ */
 @Composable
-private fun TabButton(t: Tab, requester: FocusRequester) {
+private fun TvBalk(focus: Map<Tab, FocusRequester>) {
+    val plek = remember { androidx.compose.runtime.mutableStateMapOf<Tab, Pair<Float, Float>>() }
+    var aangewezen by remember { mutableStateOf<Tab?>(null) }
+    val doel = plek[aangewezen ?: Nav.tab]
+    Box(Modifier.glasplaat().padding(5.dp)) {
+        if (doel != null) {
+            val rustig = !Settings.animations.on
+            fun <T> beweging(bounce: Float) = if (rustig) androidx.compose.animation.core.snap<T>() else veer<T>(.42f, bounce)
+            val x by androidx.compose.animation.core.animateFloatAsState(doel.first, beweging(.25f), label = "lens")
+            val w by androidx.compose.animation.core.animateFloatAsState(doel.second, beweging(.1f), label = "breedte")
+            val kleur by androidx.compose.animation.animateColorAsState(if (aangewezen != null) Color.White else Color.White.copy(alpha = .17f), label = "lenskleur")
+            Box(Modifier.matchParentSize().drawBehind {
+                drawRoundRect(kleur, topLeft = androidx.compose.ui.geometry.Offset(x, 0f), size = androidx.compose.ui.geometry.Size(w, size.height),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
+            })
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Tab.entries.forEach { t ->
+                Box(Modifier.onPlaced { plek[t] = it.positionInParent().x to it.size.width.toFloat() }) {
+                    TabButton(t, focus.getValue(t)) { heeft -> if (heeft) aangewezen = t else if (aangewezen == t) aangewezen = null }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabButton(t: Tab, requester: FocusRequester, wijs: (Boolean) -> Unit) {
     val selected = Nav.tab == t
     var hasFocus by remember { mutableStateOf(false) }
     // Pas wisselen als de focus even blijft staan: als een veld of scherm verdwijnt, geeft
@@ -470,31 +515,27 @@ private fun TabButton(t: Tab, requester: FocusRequester) {
         onClick = { Nav.tab = t },
         modifier = Modifier
             .focusRequester(requester)
-            .onFocusChanged { hasFocus = it.isFocused },
-        shape = RoundedCornerShape(22.dp),
+            .onFocusChanged { hasFocus = it.isFocused; wijs(it.isFocused) },
+        shape = RoundedCornerShape(23.dp),
         color = Color.Transparent,
-        focusedColor = Color.White,
+        focusedColor = Color.Transparent,
         border = false,
         scale = 1.04f,
     ) { focused ->
         val fg = when {
             focused -> Color.Black
             selected -> C.text
-            else -> C.dim
+            else -> C.text.copy(alpha = .72f)
         }
         val iconOnly = t == Tab.SETTINGS
         Row(
-            Modifier.height(44.dp).padding(horizontal = if (iconOnly) 12.dp else 16.dp),
+            Modifier.height(46.dp).padding(horizontal = if (iconOnly) 14.dp else 18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (t == Tab.SEARCH || t == Tab.SETTINGS || t == Tab.SPORT) Icon(t.icon!!, fg, 22.dp)
-            if (!iconOnly) T(t.label, color = fg, size = 18.sp, weight = if (selected) FontWeight.Bold else FontWeight.Medium)
+            if (!iconOnly) T(t.label, color = fg, size = 18.sp, weight = if (selected) FontWeight.Bold else FontWeight.SemiBold)
         }
-        if (selected && !focused) Box(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).size(18.dp, 3.dp)
-                .clip(CircleShape).background(C.accent),
-        )
     }
 }
 
@@ -506,7 +547,7 @@ private fun StatusArea() {
     Column(horizontalAlignment = Alignment.End) {
         if (Settings.showClock.on) T(clock(now), size = 40.sp, weight = FontWeight.Bold)
         val status = Library.loading ?: if (Library.epgLoading) "Gids bijwerken…" else Library.active?.name
-        if (status != null) T(status, size = 14.sp, color = C.dim)
+        if (status != null) T(status, size = 14.sp, color = C.text.copy(alpha = .7f))
     }
 }
 

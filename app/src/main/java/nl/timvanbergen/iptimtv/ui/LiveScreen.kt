@@ -118,11 +118,12 @@ fun ChannelLine(number: Int?, ch: Channel, onClick: () -> Unit) {
     Focusable(
         onClick = onClick,
         onLongClick = { Nav.open(Overlay.ChannelMenu(ch)) },
-        modifier = Modifier.fillMaxWidth().height(if (Mobile) 70.dp else 84.dp),
+        modifier = Modifier.fillMaxWidth().height(if (Mobile) 70.dp else 88.dp),
         scale = 1.02f,
+        kleur = Modifier.randkleur(rememberDuo(ch.logo, ch.name)),
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = if (Mobile) 10.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (number != null && Settings.showNumbers.on) T("$number", Modifier.width(if (Mobile) 30.dp else 44.dp), color = C.dim, size = if (Mobile) 13.sp else 16.sp)
+            if (number != null && Settings.showNumbers.on) T("$number", Modifier.width(if (Mobile) 30.dp else 44.dp), color = C.text.copy(alpha = .6f), size = if (Mobile) 13.sp else 16.sp)
             Logo(ch.logo, ch.name, Modifier.size(if (Mobile) 76.dp else 104.dp, if (Mobile) 44.dp else 60.dp))
             Spacer(Modifier.width(if (Mobile) 12.dp else 18.dp))
             Column(Modifier.weight(1f)) {
@@ -133,10 +134,10 @@ fun ChannelLine(number: Int?, ch: Channel, onClick: () -> Unit) {
                     ProgressBar(now.progress(), Modifier.width(if (Mobile) 140.dp else 220.dp))
                 }
             }
-            if (ch.archiveDays > 0 && !Mobile) Icon(Ic.Restart, C.dim, 18.dp, Modifier.padding(end = 12.dp))
+            if (ch.archiveDays > 0 && !Mobile) Icon(Ic.Restart, C.text.copy(alpha = .6f), 18.dp, Modifier.padding(end = 12.dp))
             if (next != null && !Mobile) Column(Modifier.width(300.dp).padding(start = 16.dp)) {
-                T("Straks ${clock(next.start)}", size = 13.sp, color = C.dim)
-                T(next.title, size = 15.sp, color = C.dim)
+                T("Straks ${clock(next.start)}", size = 13.sp, color = C.text.copy(alpha = .6f))
+                T(next.title, size = 15.sp, color = C.text.copy(alpha = .75f))
             }
         }
     }

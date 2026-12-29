@@ -111,7 +111,7 @@ fun SettingsScreen() {
 
         item { SectionTitle("App") }
         item {
-            T("Versie ${Updater.currentVersion}" + (Updater.available?.let { " · nieuwe versie ${it.name} beschikbaar" } ?: ""), color = C.dim, size = 17.sp)
+            T("Versie ${Updater.currentVersion}" + (Updater.available?.let { " · nieuwe versie ${it.name} beschikbaar" } ?: ""), color = C.dim, size = 17.sp, maxLines = 2)
             Updater.status?.let { T(it, color = C.dim, size = 15.sp, maxLines = 2) }
             Spacer(Modifier.height(12.dp))
             Wrap {

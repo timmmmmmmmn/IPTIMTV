@@ -60,6 +60,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
@@ -83,10 +86,12 @@ fun DialogFrame(title: String, width: Int = 620, content: @Composable ColumnScop
             Modifier
                 .widthIn(max = width.dp)
                 .fillMaxWidth()
+                .clip(RoundedCornerShape(30.dp))
+                .background(C.panel)
+                .hemel(lucht(Nav.tab), 220.dp, .32f)
+                .then(if (Mobile) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier)
                 .verticalScroll(rememberScrollState())
-                .background(C.panel, RoundedCornerShape(22.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(22.dp))
-                .padding(if (Mobile) 22.dp else 36.dp),
+                .padding(if (Mobile) 24.dp else 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             T(title, size = 26.sp, weight = FontWeight.Bold, maxLines = 2)
@@ -99,7 +104,7 @@ fun DialogFrame(title: String, width: Int = 620, content: @Composable ColumnScop
 /** Een regel in een menu: groot, makkelijk te raken. */
 @Composable
 fun MenuItem(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Focusable(onClick = onClick, modifier = modifier.fillMaxWidth().height(56.dp), scale = 1.02f, focusedColor = Color.White, border = false) { focused ->
+    Focusable(onClick = onClick, modifier = modifier.fillMaxWidth().height(58.dp), scale = 1.02f, color = C.text.copy(alpha = .08f), focusedColor = Color.White, border = false) { focused ->
         Row(
             Modifier.fillMaxSize().padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -134,7 +139,7 @@ fun TvTextField(
     val field = remember { FocusRequester() }
     val button = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(18.dp)
 
     fun finish(done: Boolean) {
         keyboard?.hide()
@@ -154,7 +159,7 @@ fun TvTextField(
                 value = edit,
                 onValueChange = { edit = it; onValueChange(it.text) },
                 singleLine = true,
-                textStyle = TextStyle(color = C.text, fontSize = 19.sp),
+                textStyle = TextStyle(color = C.text, fontFamily = Letters.ui, fontSize = 19.sp),
                 cursorBrush = SolidColor(C.accent),
                 visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
                 keyboardOptions = KeyboardOptions(
@@ -381,16 +386,15 @@ fun CategoryItem(
     Focusable(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().height(52.dp).onFocusChanged { if (it.isFocused) onFocus() },
-        color = if (selected) C.surfaceHi else Color.Transparent,
+        color = if (selected) C.text.copy(alpha = .16f) else Color.Transparent,
+        shape = RoundedCornerShape(26.dp),
         focusedColor = Color.White,
         border = false,
         scale = 1.03f,
     ) { focused ->
-        Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (selected && !focused) Box(Modifier.size(4.dp, 22.dp).background(C.accent, RoundedCornerShape(2.dp)))
-            if (selected && !focused) Spacer(Modifier.width(10.dp))
-            T(name, color = if (focused) Color.Black else if (selected) C.text else C.dim, size = 17.sp, weight = if (selected) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
-            if (badge != null) T(badge, color = if (focused) Color.Black else C.accent, weight = FontWeight.Bold)
+        Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            T(name, color = if (focused) Color.Black else if (selected) C.text else C.text.copy(alpha = .72f), size = 17.sp, weight = if (selected) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
+            if (badge != null) T(badge, size = 14.sp, color = if (focused) Color.Black else C.text.copy(alpha = .55f), weight = FontWeight.Bold)
         }
     }
 }

@@ -60,7 +60,7 @@ private val dests = listOf(
 )
 
 /** Een veer op duur (seconden) en doorveren (0 = niet). */
-private fun <T> veer(duur: Float, bounce: Float) =
+internal fun <T> veer(duur: Float, bounce: Float) =
     spring<T>(dampingRatio = 1f - bounce, stiffness = (2f * Math.PI.toFloat() / duur).let { it * it })
 
 /**
@@ -107,7 +107,7 @@ private fun Knop(icoon: ImageVector, label: String, gekozen: Boolean, modifier: 
 }
 
 /** Schaduw, vulling, een rand die van linksboven licht vangt en glans op de bovenrand. */
-private fun Modifier.glasplaat() = drawBehind {
+internal fun Modifier.glasplaat() = drawBehind {
     val r = size.height / 2
     drawIntoCanvas { canvas ->
         val verf = Paint().asFrameworkPaint().apply {

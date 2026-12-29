@@ -5,7 +5,15 @@ import androidx.annotation.OptIn as AOptIn
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.Dp
 import nl.timvanbergen.iptimtv.glass.records.GlassMenuItemRecord
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
+import nl.timvanbergen.iptimtv.data.Cloud
 import nl.timvanbergen.iptimtv.ui.C
+import nl.timvanbergen.iptimtv.ui.Merk
+import nl.timvanbergen.iptimtv.ui.hemel
+import nl.timvanbergen.iptimtv.ui.lucht
+import nl.timvanbergen.iptimtv.ui.vloeiend
 import nl.timvanbergen.iptimtv.ui.GlassMenus
 import nl.timvanbergen.iptimtv.ui.GlassOn
 import androidx.compose.foundation.background
@@ -48,7 +56,7 @@ fun PhoneMain(onExit: () -> Unit) {
     }
     Box(Modifier.fillMaxSize()) {
         // De inhoud loopt onder de glazen balk door; de lijsten houden onderaan ruimte vrij.
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier.fillMaxSize().hemel(vloeiend(lucht(Nav.tab)), 300.dp)) {
             when (Nav.tab) {
                 Tab.HOME -> PhoneHome()
                 Tab.LIVE -> PhoneLive()
@@ -78,30 +86,33 @@ fun PhoneMain(onExit: () -> Unit) {
 fun phoneBarSpace(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 100.dp
 
 /** Bovenbalk van een tab, met casten en je account rechts. */
-@kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PhoneTopBar(title: String, actions: @Composable RowScope.() -> Unit = {}) {
-    TopAppBar(
-        title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
-        actions = {
-            actions()
-            CastIconButton()
-            IconButton(onClick = { Nav.tab = Tab.SETTINGS }) { Icon(Ic.Account, "Instellingen") }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-    )
+fun PhoneTopBar(title: String, onder: String? = null, actions: @Composable RowScope.() -> Unit = {}) = Kop(title, onder) {
+    actions()
+    CastIconButton()
+    Naamrondje()
 }
 
-@kotlin.OptIn(ExperimentalMaterial3Api::class)
+/** Je beginletter; daarachter zitten je logins, je account en de instellingen. */
+@Composable
+fun Naamrondje() {
+    val naam = Cloud.username?.takeIf { Cloud.loggedIn } ?: Library.active?.name.orEmpty()
+    Box(
+        Modifier.padding(start = 4.dp).size(48.dp).clip(CircleShape).clickable(onClickLabel = "Instellingen") { Nav.tab = Tab.SETTINGS }.padding(5.dp)
+            .clip(CircleShape).background(Merk),
+        contentAlignment = Alignment.Center,
+    ) {
+        val letter = naam.trim().take(1).uppercase()
+        if (letter.isEmpty()) Icon(Ic.Account, "Instellingen", tint = Color.White)
+        else Text(letter, color = Color.White, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
 @Composable
 private fun PhoneSettings() {
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text("Instellingen", style = MaterialTheme.typography.headlineSmall) },
-            navigationIcon = { IconButton(onClick = { Nav.tab = Tab.HOME }) { Icon(Icons.Filled.ArrowBack, "Terug") } },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-        )
-        Box(Modifier.weight(1f).padding(bottom = phoneBarSpace())) { TabContent(Tab.SETTINGS) }
+        Kop("Instellingen", terug = { Nav.tab = Tab.HOME })
+        Box(Modifier.weight(1f)) { TabContent(Tab.SETTINGS) }
     }
 }
 
@@ -213,8 +224,8 @@ private fun CastSheetHost() {
 private fun CastBar() {
     val item = Cast.current
     Row(
-        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer).clickable { CastUi.open = true }
+        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(24.dp))
+            .background(Merk).clickable { CastUi.open = true }
             .padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

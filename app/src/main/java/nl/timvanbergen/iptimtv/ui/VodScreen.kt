@@ -146,7 +146,7 @@ fun PosterTile(name: String, poster: String?, rating: String?, modifier: Modifie
                     .padding(horizontal = 7.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.Star, Color(0xFFFFC94D), 14.dp)
+                Icon(Icons.Filled.Star, C.ster, 14.dp)
                 Spacer(Modifier.width(3.dp))
                 T(rating.take(3), size = 13.sp, weight = FontWeight.Bold)
             }
@@ -156,16 +156,11 @@ fun PosterTile(name: String, poster: String?, rating: String?, modifier: Modifie
     }
 }
 
-/** Grote achtergrond met poster links en tekst rechts; gedeeld door film- en serieschermen. */
+/** Poster links en tekst rechts, met een gloed in de kleuren van de poster; gedeeld door film- en serieschermen. */
 @Composable
 private fun InfoLayout(poster: String?, title: String, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize()) {
-        Poster(poster, "", Modifier.fillMaxSize())
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.horizontalGradient(listOf(C.bg, C.bg.copy(alpha = 0.96f), C.bg.copy(alpha = 0.75f))),
-            ),
-        )
+        Box(Modifier.fillMaxSize().hemel(vloeiend(rememberDuo(poster, title)), 760.dp, .62f))
         if (Mobile) {
             Column(Modifier.fillMaxSize().padding(16.dp)) {
                 Poster(poster, title, Modifier.width(120.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(12.dp)))
@@ -173,7 +168,7 @@ private fun InfoLayout(poster: String?, title: String, content: @Composable () -
                 content()
             }
         } else Row(Modifier.fillMaxSize().padding(56.dp), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-            Poster(poster, title, Modifier.width(300.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(18.dp)))
+            Poster(poster, title, Modifier.width(300.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(26.dp)))
             Column(Modifier.weight(1f)) { content() }
         }
     }
@@ -193,7 +188,7 @@ fun MovieInfo(m: Movie) {
         T(m.name, size = if (Mobile) 26.sp else 40.sp, weight = FontWeight.Black, maxLines = 2)
         Spacer(Modifier.height(12.dp))
         if (m.rating != null) Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Star, Color(0xFFFFC94D), 20.dp)
+            Icon(Icons.Filled.Star, C.ster, 20.dp)
             Spacer(Modifier.width(6.dp))
             T(m.rating, size = 18.sp, weight = FontWeight.Bold)
         }
@@ -286,7 +281,7 @@ private fun EpisodeLine(e: Episode, onClick: () -> Unit) {
     val resume = remember(e.url, Nav.play) { History.get(watchKey("episode", e.url))?.takeIf { it.unfinished }?.position ?: 0L }
     Focusable(onClick = onClick, modifier = Modifier.fillMaxWidth().height(86.dp), scale = 1.02f) {
         Row(Modifier.fillMaxSize().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Poster(e.image, "${e.number}", Modifier.size(if (Mobile) 96.dp else 118.dp, if (Mobile) 54.dp else 66.dp).clip(RoundedCornerShape(8.dp)))
+            Poster(e.image, "${e.number}", Modifier.size(if (Mobile) 96.dp else 118.dp, if (Mobile) 54.dp else 66.dp).clip(RoundedCornerShape(12.dp)))
             Spacer(Modifier.width(18.dp))
             Column(Modifier.weight(1f)) {
                 T("${e.number}. ${e.title.ifBlank { "Aflevering ${e.number}" }}", size = 18.sp, weight = FontWeight.Bold)

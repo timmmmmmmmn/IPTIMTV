@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +59,44 @@ import nl.timvanbergen.iptimtv.data.formatWatchTime
 
 private val TileWidth = if (Mobile) 156.dp else 230.dp
 
+/** Waar je op het startscherm van de tv op staat; dat komt groot bovenin te staan. */
+object Uitgelicht {
+    class Item(val titel: String, val regel: String?, val channel: Channel? = null)
+    var item by mutableStateOf<Item?>(null)
+    var duo by mutableStateOf<Duo?>(null)
+
+    fun toon(i: Item, d: Duo) { item = i; duo = d }
+}
+
+/** Groot bovenin: de zender, wat er nu op is en wat er straks komt. Zonder vlak, de kleur zit in de achtergrond. */
+@Composable
+private fun Uitgelicht() {
+    val item = Uitgelicht.item
+    Column(Modifier.fillMaxWidth().height(166.dp).padding(start = Pad, end = Pad, top = 8.dp), verticalArrangement = Arrangement.Center) {
+        if (item == null) return@Column
+        val programs = rememberPrograms(item.channel?.epgId, 2)
+        val now = programs.firstOrNull()?.takeIf { it.isLive() }
+        val next = programs.getOrNull(if (now != null) 1 else 0)
+        T(item.titel, size = 44.sp, weight = FontWeight.ExtraBold)
+        Spacer(Modifier.height(4.dp))
+        if (now != null) {
+            T(now.title, size = 22.sp, weight = FontWeight.SemiBold)
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                T(clock(now.start), size = 15.sp, color = C.text.copy(alpha = .75f))
+                Spacer(Modifier.width(12.dp))
+                ProgressBar(now.progress(), Modifier.width(300.dp), color = C.text)
+                Spacer(Modifier.width(12.dp))
+                T(clock(now.stop), size = 15.sp, color = C.text.copy(alpha = .75f))
+                if (next != null) {
+                    Spacer(Modifier.width(28.dp))
+                    T("Straks: ${next.title}", size = 15.sp, color = C.text.copy(alpha = .75f))
+                }
+            }
+        } else T(item.regel ?: next?.let { "Straks om ${clock(it.start)}: ${it.title}" } ?: "Druk op OK om te kijken", size = 20.sp, color = C.text.copy(alpha = .8f))
+    }
+}
+
 @Composable
 fun HomeScreen() {
     val favorites = Library.channels(Library.favorites)
@@ -66,15 +105,31 @@ fun HomeScreen() {
     val recordings = if (Settings.showRecordings.on) Recordings.finished else emptyList()
 
     // Bij het openen van de app staat de focus meteen op het eerste kanaal: één keer OK en je kijkt.
-    LaunchedEffect(favorites.isNotEmpty(), Nav.resets) {
-        if (favorites.isNotEmpty() && Nav.focusHome && !Mobile) {
+    val vrij = Nav.overlays.isEmpty() && Nav.play == null
+    LaunchedEffect(favorites.isNotEmpty(), Nav.resets, vrij) {
+        if (vrij && favorites.isNotEmpty() && Nav.focusHome && !Mobile) {
             delay(120)
             if (runCatching { firstTile.requestFocus() }.getOrDefault(false)) Nav.focusHome = false
         }
     }
 
+    Column(Modifier.fillMaxSize()) {
+    if (favorites.isNotEmpty() || continueItems.isNotEmpty()) {
+        // Nog nergens op gestaan? Dan alvast je eerste kanaal.
+        val eerste = favorites.firstOrNull()
+        val kleur = rememberDuo(eerste?.logo, eerste?.name.orEmpty())
+        LaunchedEffect(eerste?.id, kleur) {
+            if (eerste != null && (Uitgelicht.item == null || Uitgelicht.item?.channel?.id == eerste.id)) Uitgelicht.toon(Uitgelicht.Item(eerste.name, null, eerste), kleur)
+        }
+        Uitgelicht()
+    }
+    val lijst = androidx.compose.foundation.lazy.rememberLazyListState()
+    var bovenaan by remember { mutableStateOf(false) }
+    // Op de eerste rij? Dan ook de titel erboven laten zien.
+    LaunchedEffect(bovenaan) { if (bovenaan) { delay(60); lijst.animateScrollToItem(0) } }
     LazyColumn(
         Modifier.fillMaxSize(),
+        state = lijst,
         contentPadding = PaddingValues(bottom = if (Mobile) 110.dp else 48.dp),
         verticalArrangement = Arrangement.spacedBy(if (Mobile) 4.dp else 8.dp),
     ) {
@@ -82,7 +137,7 @@ fun HomeScreen() {
             item { EmptyState("kanalen") }
         }
         item(key = "fav") {
-            ChannelRow(
+            Box(Modifier.onFocusChanged { bovenaan = it.hasFocus }) { ChannelRow(
                 title = "Mijn kanalen",
                 channels = favorites,
                 firstRequester = firstTile,
@@ -91,7 +146,7 @@ fun HomeScreen() {
                         Nav.open(Overlay.Picker("Mijn kanalen", Library.favorites.toList()) { Library.setFavorites(it) })
                     }
                 },
-            )
+            ) }
         }
         if (continueItems.isNotEmpty()) item(key = "continue") {
             Column {
@@ -124,6 +179,7 @@ fun HomeScreen() {
             }
         }
     }
+    }
 }
 
 private fun stats(): String? {
@@ -135,7 +191,7 @@ private fun stats(): String? {
 @Composable
 private fun RowTitle(title: String, subtitle: String? = null) {
     Row(Modifier.padding(start = Pad, end = Pad, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
-        T(title, size = 22.sp, weight = FontWeight.Bold)
+        T(title, size = 24.sp, weight = FontWeight.Bold)
         if (subtitle != null) {
             Spacer(Modifier.width(14.dp))
             T(subtitle, size = 14.sp, color = C.dim, modifier = Modifier.weight(1f, fill = false))
@@ -188,7 +244,9 @@ private fun ChannelRow(
 @Composable
 fun ChannelTile(ch: Channel, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val now = if (Settings.showEpgInLists.on) rememberPrograms(ch.epgId, 1).firstOrNull()?.takeIf { it.isLive() } else null
-    Focusable(
+    val duo = rememberDuo(ch.logo, ch.name)
+    Tegel(
+        Uitgelicht.Item(ch.name, null, ch), duo,
         onClick = onClick,
         onLongClick = { Nav.open(Overlay.ChannelMenu(ch)) },
         modifier = modifier.width(TileWidth),
@@ -198,18 +256,37 @@ fun ChannelTile(ch: Channel, modifier: Modifier = Modifier, onClick: () -> Unit)
             Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) {
                 T(ch.name, weight = FontWeight.Bold, size = if (Mobile) 14.sp else 16.sp)
                 Spacer(Modifier.height(2.dp))
-                T(now?.title ?: " ", size = if (Mobile) 12.sp else 14.sp, color = C.dim)
+                T(now?.title ?: " ", size = if (Mobile) 12.sp else 14.sp, color = C.text.copy(alpha = .78f))
                 Spacer(Modifier.height(8.dp))
-                ProgressBar(now?.progress() ?: 0f, Modifier.fillMaxWidth())
+                ProgressBar(now?.progress() ?: 0f, Modifier.fillMaxWidth(), color = C.text.copy(alpha = .9f))
             }
         }
     }
 }
 
+/** Een tegel op Start in zijn eigen kleuren; sta je erop, dan komt hij groot bovenin. */
+@Composable
+private fun Tegel(
+    item: Uitgelicht.Item, duo: Duo, onClick: () -> Unit, onLongClick: () -> Unit,
+    modifier: Modifier, content: @Composable () -> Unit,
+) {
+    var hier by remember { mutableStateOf(false) }
+    LaunchedEffect(hier, duo) { if (hier) Uitgelicht.toon(item, duo) }
+    Focusable(
+        onClick = onClick,
+        onLongClick = onLongClick,
+        modifier = modifier.onFocusChanged { hier = it.isFocused },
+        shape = RoundedCornerShape(24.dp),
+        kleur = Modifier.tegelkleur(duo, if (hier) 1.7f else 1f),
+    ) { content() }
+}
+
 /** Een film of aflevering die je nog niet af hebt. */
 @Composable
 private fun WatchTile(w: WatchItem) {
-    Focusable(
+    Tegel(
+        Uitgelicht.Item(w.title, listOfNotNull(w.subtitle, "nog ${duration((w.duration - w.position).coerceAtLeast(0))}").joinToString(" · ")),
+        rememberDuo(w.image, w.title),
         onClick = { Nav.playWatch(w) },
         onLongClick = { Nav.open(Overlay.WatchMenu(w)) },
         modifier = Modifier.width(if (Mobile) 220.dp else 320.dp),
@@ -219,7 +296,7 @@ private fun WatchTile(w: WatchItem) {
                 Poster(w.image, "", Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)))))
                 Box(
-                    Modifier.align(Alignment.Center).size(48.dp).clip(CircleShape).background(C.accent.copy(alpha = 0.9f)),
+                    Modifier.align(Alignment.Center).size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Filled.PlayArrow, Color.White, 30.dp) }
                 T("nog ${duration((w.duration - w.position).coerceAtLeast(0))}", Modifier.align(Alignment.BottomEnd).padding(10.dp), size = 13.sp, weight = FontWeight.Bold)
@@ -235,7 +312,9 @@ private fun WatchTile(w: WatchItem) {
 
 @Composable
 private fun RecordingTile(r: Recording) {
-    Focusable(
+    Tegel(
+        Uitgelicht.Item(r.title, "Opname van ${r.channel} · ${whenText(r.start, r.end)}"),
+        rememberDuo(r.logo, r.channel),
         onClick = {
             if (r.uri != null && r.state == RecState.DONE) {
                 Nav.play = Playback(listOf(PlayItem(r.title, r.uri, r.logo, subtitle = r.channel, key = "rec:${r.id}", kind = "recording", image = r.logo)), 0, live = false)
@@ -261,7 +340,7 @@ private fun RecordingTile(r: Recording) {
 
 @Composable
 private fun ActionTile(label: String, icon: ImageVector, onClick: () -> Unit) {
-    Focusable(onClick = onClick, modifier = Modifier.width(if (Mobile) 120.dp else 170.dp).height(if (Mobile) 146.dp else 184.dp), color = C.panel) { focused ->
+    Focusable(onClick = onClick, modifier = Modifier.width(if (Mobile) 120.dp else 170.dp).height(if (Mobile) 146.dp else 179.dp), color = C.text.copy(alpha = .06f), shape = RoundedCornerShape(24.dp)) { focused ->
         Column(
             Modifier.fillMaxSize().padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

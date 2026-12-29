@@ -11,7 +11,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,39 +62,18 @@ fun PhoneHome() {
     val recordings = if (Settings.showRecordings.on) Recordings.finished else emptyList()
     val live = if (SportState.day == 0) SportState.matches.orEmpty().filter { it.live } else emptyList()
 
+    var alles by rememberSaveable { mutableStateOf(false) }
+
+    Column(Modifier.fillMaxSize()) {
+    val gekeken = Cloud.stats?.takeIf { Settings.showStats.on && it.week > 0 }?.let { "${formatWatchTime(it.week)} gekeken deze week" }
+    PhoneTopBar(greeting(), listOfNotNull(
+        SimpleDateFormat("EEEE d MMMM", Locale("nl", "NL")).format(Date()),
+        Library.active?.name?.takeIf { Library.profiles.size > 1 },
+        gekeken,
+    ).joinToString(" · ").replaceFirstChar { it.uppercase() })
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = phoneBarSpace())) {
-        item(key = "head") {
-            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(greeting(), style = MaterialTheme.typography.headlineLarge)
-                    val sub = listOfNotNull(
-                        SimpleDateFormat("EEEE d MMMM", Locale("nl", "NL")).format(Date()),
-                        Library.active?.name?.takeIf { Library.profiles.size > 1 },
-                    ).joinToString(" · ")
-                    Text(sub, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                CastIconButton()
-                IconButton(onClick = { Nav.tab = Tab.SETTINGS }) { Icon(Ic.Account, "Instellingen") }
-            }
-            Library.loading?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 20.dp, top = 6.dp))
-            }
-            Cloud.stats?.takeIf { Settings.showStats.on && it.week > 0 }?.let { s ->
-                Card(
-                    Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                ) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Ic.Tv, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Spacer(Modifier.width(14.dp))
-                        Column {
-                            Text("${formatWatchTime(s.week)} deze week", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                            Text("Vandaag ${formatWatchTime(s.today)}", style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
-                        }
-                    }
-                }
-            }
+        Library.loading?.let {
+            item(key = "load") { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 20.dp, top = 6.dp)) }
         }
 
         if (live.isNotEmpty()) {
@@ -113,10 +94,13 @@ fun PhoneHome() {
                     Nav.open(Overlay.Picker("Mijn kanalen", Library.favorites.toList()) { Library.setFavorites(it) })
                 }
             } else {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(favorites, key = { it.id }) { ch ->
-                        ChannelCard(ch, onLongClick = { ChannelSheet.channel = ch }) { Nav.playChannels(favorites, ch) }
-                    }
+                // Onder elkaar, met wat er nu op is: één blik en één tik. Een lange lijst klapt uit.
+                val kort = if (alles || favorites.size <= 7) favorites else favorites.take(6)
+                kort.forEach { ch ->
+                    key(ch.id) { ChannelRow(ch, null, onLongClick = { ChannelSheet.channel = ch }) { Nav.playChannels(favorites, ch) } }
+                }
+                if (favorites.size > 7) TextButton(onClick = { alles = !alles }, modifier = Modifier.padding(start = 12.dp)) {
+                    Text(if (alles) "Minder tonen" else "Alle ${favorites.size} kanalen tonen")
                 }
             }
         }
@@ -152,28 +136,21 @@ fun PhoneHome() {
         }
 
         if (!cat.isEmpty) item(key = "newgroup") {
-            OutlinedButton(onClick = { createGroup() }, modifier = Modifier.padding(start = 16.dp, top = 24.dp)) {
-                Icon(Icons.Filled.Add, null)
-                Spacer(Modifier.width(8.dp))
-                Text("Nieuwe groep maken")
-            }
+            Zijknop("Nieuwe groep maken", Icons.Filled.Add, Modifier.padding(start = 16.dp, top = 24.dp)) { createGroup() }
         }
+    }
     }
     ChannelSheetHost()
 }
 
 @Composable
 private fun LiveMatchCard(m: Match) {
-    Card(
-        onClick = { Nav.open(Overlay.MatchInfo(m)) },
-        modifier = Modifier.width(250.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
+    Box(Modifier.width(260.dp).clip(Rond).background(C.surface).gloed(matchduo(m), .8f).clickable { Nav.open(Overlay.MatchInfo(m)) }) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LivePill()
                 Spacer(Modifier.width(8.dp))
-                Text("${m.league.name} · ${m.detail}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text("${m.league.name} · ${m.detail}", style = MaterialTheme.typography.labelMedium, color = C.text.copy(alpha = .8f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(10.dp))
@@ -192,9 +169,9 @@ private fun LiveMatchCard(m: Match) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ContinueCard(w: WatchItem) {
-    Card(
-        Modifier.width(250.dp).clip(CardDefaults.shape).combinedClickable(onClick = { Nav.playWatch(w) }, onLongClick = { Nav.open(Overlay.WatchMenu(w)) }),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    Column(
+        Modifier.width(250.dp).clip(Rond).background(C.surface).tegelkleur(rememberDuo(w.image, w.title))
+            .combinedClickable(onClick = { Nav.playWatch(w) }, onLongClick = { Nav.open(Overlay.WatchMenu(w)) }),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
             PosterImage(w.image, "", Modifier.fillMaxSize())
@@ -217,8 +194,8 @@ private fun ContinueCard(w: WatchItem) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RecordingCard(r: Recording) {
-    Card(
-        Modifier.width(200.dp).clip(CardDefaults.shape).combinedClickable(
+    Column(
+        Modifier.width(200.dp).clip(Rond).background(C.surface).tegelkleur(rememberDuo(r.logo, r.channel)).combinedClickable(
             onClick = {
                 if (r.uri != null && r.state == RecState.DONE) {
                     Nav.play = Playback(listOf(PlayItem(r.title, r.uri, r.logo, subtitle = r.channel, key = "rec:${r.id}", kind = "recording", image = r.logo)), 0, live = false)
@@ -226,7 +203,6 @@ private fun RecordingCard(r: Recording) {
             },
             onLongClick = { Nav.open(Overlay.RecordingMenu(r)) },
         ),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Box {
             ChannelLogo(r.logo, r.channel, Modifier.fillMaxWidth().height(84.dp).padding(8.dp))

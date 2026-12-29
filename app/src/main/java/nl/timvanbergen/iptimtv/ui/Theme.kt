@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,18 +57,19 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Kleuren: donker met een vleugje groen/turquoise uit het logo. */
+/** Kleuren: het zwart en de rustige vlakken van Dartscheme, met het turquoise uit het logo. */
 object C {
-    val bg = Color(0xFF08110F)
-    val panel = Color(0xFF0C1815)
-    val surface = Color(0xFF12201C)
-    val surfaceHi = Color(0xFF1B2F29)
-    val accent = Color(0xFF1FB58F)
-    val accentDeep = Color(0xFF0F8A4A)
-    val text = Color(0xFFF1F6F4)
-    val dim = Color(0xFF8DA19B)
+    val bg = Color(0xFF000000)
+    val panel = Color(0xFF121214)
+    val surface = Color(0xFF1C1C1E)
+    val surfaceHi = Color(0xFF2E2E31)
+    val accent = Color(0xFF2CC9A0)
+    val accentDeep = Color(0xFF0C7A66)
+    val text = Color(0xFFFFFFFF)
+    val dim = Color(0xFF9C9CA3)
     val live = Color(0xFFFF4D5E)
     val good = Color(0xFF3DDC97)
+    val ster = Color(0xFFFFC94D)
 }
 
 /** True in de telefoon-app: andere layouts, touch in plaats van afstandsbediening. */
@@ -76,7 +78,7 @@ val Mobile = nl.timvanbergen.iptimtv.BuildConfig.MOBILE
 /** Zijmarge van schermen: ruim op de tv, smal op de telefoon. */
 val Pad = if (Mobile) 16.dp else 48.dp
 
-val Rounded = RoundedCornerShape(14.dp)
+val Rounded = RoundedCornerShape(20.dp)
 
 @Composable
 fun T(
@@ -91,7 +93,8 @@ fun T(
     BasicText(
         text = text,
         modifier = modifier,
-        style = TextStyle(color = color, fontSize = size, fontWeight = weight, textAlign = align, lineHeight = size * 1.3f),
+        // Titels krijgen de ronde letters, gewone tekst de strakke.
+        style = TextStyle(color = color, fontFamily = if (size >= 20.sp && weight >= FontWeight.Bold) Letters.groot else Letters.ui, fontSize = size, fontWeight = weight, textAlign = align, lineHeight = size * 1.3f),
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
@@ -111,6 +114,8 @@ fun Focusable(
     focusedColor: Color = C.surfaceHi,
     scale: Float = 1.06f,
     border: Boolean = true,
+    /** Een verloop achter de inhoud, bijvoorbeeld de kleuren van een zender. */
+    kleur: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
@@ -133,6 +138,7 @@ fun Focusable(
             .graphicsLayer { scaleX = s; scaleY = s }
             .clip(shape)
             .background(if (focused) focusedColor else color)
+            .then(kleur)
             .then(if (focused && border) Modifier.border(3.dp, Color.White, shape) else Modifier)
             .onPreviewKeyEvent {
                 // Alleen reageren op het loslaten van OK als het indrukken ook hier begon. Anders zou het
@@ -175,14 +181,16 @@ fun Button(
         modifier = modifier.height(48.dp),
         shape = RoundedCornerShape(24.dp),
         color = when {
-            primary -> C.accent
-            selected -> C.surfaceHi
+            selected -> C.text.copy(alpha = .22f)
             else -> C.surface
         },
+        kleur = if (primary) Modifier.background(Merk) else Modifier,
         focusedColor = Color.White,
         border = false,
         scale = 1.05f,
     ) { focused ->
+        // Het verloop van de hoofdknop maakt plaats voor wit zodra de afstandsbediening erop staat.
+        if (primary && focused) Box(Modifier.matchParentSize().background(Color.White))
         val fg = if (focused) Color.Black else C.text
         Row(
             Modifier.padding(horizontal = 22.dp).fillMaxHeight(),
@@ -190,7 +198,7 @@ fun Button(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (icon != null) Icon(icon, fg, 22.dp)
-            T(text, color = fg, weight = FontWeight.Medium, size = 17.sp)
+            T(text, color = fg, weight = FontWeight.SemiBold, size = 17.sp)
         }
     }
 }
@@ -200,16 +208,22 @@ fun Icon(icon: ImageVector, tint: Color = C.text, size: Dp = 24.dp, modifier: Mo
     Image(icon, contentDescription = null, modifier = modifier.size(size), colorFilter = ColorFilter.tint(tint))
 }
 
+/** Achter een logo: doorschijnend, zodat het verloop van de tegel zichtbaar blijft. */
+val Logovlak = Color(0x59000000)
+
 /** Kanaallogo op een donker vlak; zonder logo de eerste letters van de naam. */
 @Composable
-fun Logo(url: String?, name: String, modifier: Modifier = Modifier) {
-    Box(modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFF0A1714)), contentAlignment = Alignment.Center) {
-        T(initials(name), size = 20.sp, weight = FontWeight.Bold, color = C.dim)
-        if (url != null && Settings.showLogos.on) AsyncImage(
+fun Logo(url: String?, name: String, modifier: Modifier = Modifier, vlak: Color = Logovlak) {
+    val met = url != null && Settings.showLogos.on
+    var geladen by remember(url) { mutableStateOf(false) }
+    Box(modifier.clip(RoundedCornerShape(14.dp)).background(vlak), contentAlignment = Alignment.Center) {
+        if (!met || !geladen) T(initials(name), size = 22.sp, weight = FontWeight.Bold, color = C.text.copy(alpha = .85f))
+        if (met) AsyncImage(
             model = url,
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.matchParentSize().padding(8.dp).background(Color(0xFF0A1714)),
+            onSuccess = { geladen = true },
+            modifier = Modifier.matchParentSize().padding(8.dp),
         )
     }
 }

@@ -7,7 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,9 +15,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import nl.timvanbergen.iptimtv.data.Library
+import nl.timvanbergen.iptimtv.ui.C
 import nl.timvanbergen.iptimtv.ui.Nav
 import nl.timvanbergen.iptimtv.ui.Overlay
-import nl.timvanbergen.iptimtv.ui.Tab
 
 private const val FAVORITES = "__fav"
 
@@ -33,29 +33,17 @@ fun PhoneLive() {
     LaunchedEffect(current) { list.scrollToItem(0) }
 
     Column(Modifier.fillMaxSize()) {
-        PhoneTopBar("Live TV") {
-            IconButton(onClick = { Nav.tab = Tab.SEARCH }) { Icon(Icons.Filled.Search, "Zoeken") }
-        }
+        PhoneTopBar("Live TV")
         if (cats.isEmpty()) {
             EmptyState(if (Library.loading != null) "Kanalen laden…" else "Geen kanalen", Library.error)
             return
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (hasFav) item {
-                FilterChip(
-                    selected = current == FAVORITES, onClick = { selected = FAVORITES },
-                    label = { Text("Mijn kanalen") },
-                    leadingIcon = { Icon(Icons.Filled.Star, null, Modifier.size(FilterChipDefaults.IconSize)) },
-                )
-            }
-            items(cats, key = { it.id }) { c ->
-                FilterChip(selected = current == c.id, onClick = { selected = c.id }, label = { Text(c.name, maxLines = 1) })
-            }
-            item {
-                AssistChip(onClick = { Nav.open(Overlay.CategoryOrder) }, label = { Text("Volgorde") })
-            }
+            if (hasFav) item { Pil("Mijn kanalen", current == FAVORITES, Icons.Filled.Star) { selected = FAVORITES } }
+            items(cats, key = { it.id }) { c -> Pil(c.name, current == c.id) { selected = c.id } }
+            item { Pil("Volgorde", false, Icons.Filled.Menu) { Nav.open(Overlay.CategoryOrder) } }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
         LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = phoneBarSpace())) {
             itemsIndexed(channels, key = { _, ch -> ch.id }) { i, ch ->
                 val fav = ch.id in Library.favorites
@@ -64,7 +52,7 @@ fun PhoneLive() {
                     trailing = {
                         IconButton(onClick = { Library.toggleFavorite(ch.id) }) {
                             Icon(Icons.Filled.Star, if (fav) "Uit Mijn kanalen" else "In Mijn kanalen",
-                                tint = if (fav) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outline)
+                                tint = if (fav) MaterialTheme.colorScheme.tertiary else C.text.copy(alpha = .28f))
                         }
                     },
                     onLongClick = { ChannelSheet.channel = ch },
