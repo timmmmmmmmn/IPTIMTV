@@ -13,7 +13,9 @@ Eenvoudige IPTV-app voor Android TV / Google TV én Android-telefoons. Simpel vo
 
 ## Vloeibaar glas
 
-Op Android 13+ zijn de keuzemenu's van glas, op de tv met de afstandsbediening te bedienen, en op de telefoon ook de zwevende balk, met een trilling bij elke tik. Uitzetten kan in *Geavanceerd → Weergave*. Overgenomen uit [expo-glass-custom-menu](https://github.com/rit3zh/expo-glass-custom-menu) (MIT, `glass/LICENSE`), zonder Expo en React Native; Inter valt onder de OFL (`assets/fonts/Inter-OFL.txt`).
+Op de telefoon is de zwevende balk die uit Dartscheme (`ui/phone/PhoneBar.kt`), met zoeken als losse knop.
+
+Op Android 13+ zijn de keuzemenu's van glas, op de tv met de afstandsbediening te bedienen. Uitzetten kan in *Geavanceerd → Weergave*. Overgenomen uit [expo-glass-custom-menu](https://github.com/rit3zh/expo-glass-custom-menu) (MIT, `glass/LICENSE`), zonder Expo en React Native; Inter valt onder de OFL (`assets/fonts/Inter-OFL.txt`).
 
 ## Web en iPhone
 

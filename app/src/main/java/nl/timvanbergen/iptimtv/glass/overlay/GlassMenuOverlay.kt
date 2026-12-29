@@ -115,6 +115,8 @@ internal class GlassMenuOverlay(
     if (warmed) return
     warmed = true
     anchor?.renderer(density)?.warmPipelines(canvas)
+    // Het proefplaatje zelf hoeft niet te blijven staan.
+    postInvalidate()
   }
 
   @RequiresApi(Build.VERSION_CODES.TIRAMISU)
