@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- De tv met een bal, voor iconen in de kleur van het thema. -->
+<!-- De tv met de toren en de vlag, voor iconen in de kleur van het thema. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.5" android:pathData="M34,33h40a6,6 0,0 1,6 6v26a6,6 0,0 1,-6 6h-40a6,6 0,0 1,-6 -6v-26a6,6 0,0 1,6 -6z" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.5" android:strokeLineCap="round" android:pathData="M46,79h16" />
-    <path android:fillColor="#FFFFFF" android:pathData="M54,42a10,10 0,1 0,0.01 0z" />
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M37 33.5H71a7 7 0 0 1 7 7V59a7 7 0 0 1 -7 7H37a7 7 0 0 1 -7 -7V40.5a7 7 0 0 1 7 -7zM37.3 36a4.8 4.8 0 0 0 -4.8 4.8V58.7a4.8 4.8 0 0 0 4.8 4.8H70.7a4.8 4.8 0 0 0 4.8 -4.8V40.8a4.8 4.8 0 0 0 -4.8 -4.8z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M49.5 66H58.5V71H65.1a1.9 1.9 0 0 1 0 3.8H42.9a1.9 1.9 0 0 1 0 -3.8H49.5z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M42.5 63.5V52H52.7V38H54L58.5 47.5L54 46.5V52H66V63.5z" />
 </vector>

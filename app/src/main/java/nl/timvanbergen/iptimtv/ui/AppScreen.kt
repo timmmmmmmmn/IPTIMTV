@@ -459,7 +459,7 @@ private fun MainScreen(onExit: () -> Unit) {
 
 /** Het logo linksboven. */
 @Composable
-fun Brand(height: Int = 60) {
+fun Brand(height: Int = 48) {
     Image(
         painterResource(R.drawable.logo_inapp),
         contentDescription = "IPTIMTV",
