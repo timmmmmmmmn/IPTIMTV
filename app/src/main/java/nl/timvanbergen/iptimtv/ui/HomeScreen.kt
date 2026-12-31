@@ -127,7 +127,7 @@ fun HomeScreen() {
     var bovenaan by remember { mutableStateOf(false) }
     // Op de eerste rij? Dan ook de titel erboven laten zien.
     LaunchedEffect(bovenaan) { if (bovenaan) { delay(60); lijst.animateScrollToItem(0) } }
-    LazyColumn(
+    VaagKolom(
         Modifier.fillMaxSize(),
         state = lijst,
         contentPadding = PaddingValues(bottom = if (Mobile) 110.dp else 48.dp),

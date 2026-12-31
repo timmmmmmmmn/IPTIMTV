@@ -69,7 +69,7 @@ fun LiveScreen() {
                 items(categories, key = { it.id }) { c -> Button(c.name, selected = c.id == current.id, onClick = { LiveState.category = c.id }) }
                 item { Button("Volgorde", icon = Icons.Filled.Menu, onClick = { Nav.open(Overlay.CategoryOrder) }) }
             }
-            LazyColumn(
+            VaagKolom(
                 Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 contentPadding = PaddingValues(start = Pad, end = Pad, top = 6.dp, bottom = 110.dp),
@@ -80,7 +80,7 @@ fun LiveScreen() {
         return
     }
     Row(Modifier.fillMaxSize().padding(start = 42.dp, end = 48.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        LazyColumn(
+        VaagKolom(
             Modifier.width(330.dp).fillMaxHeight().focusRestorer(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             contentPadding = PaddingValues(6.dp, 6.dp, 6.dp, 40.dp),
@@ -98,7 +98,7 @@ fun LiveScreen() {
                 )
             }
         }
-        LazyColumn(
+        VaagKolom(
             Modifier.weight(1f).fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(6.dp, 6.dp, 6.dp, 40.dp),
@@ -178,7 +178,7 @@ fun CategoryOrderScreen() {
             })
         }
         Spacer(Modifier.height(20.dp))
-        LazyColumn(
+        VaagKolom(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(6.dp),

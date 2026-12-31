@@ -1,5 +1,6 @@
 package nl.timvanbergen.iptimtv.ui.phone
 
+import nl.timvanbergen.iptimtv.ui.VaagKolom
 import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -59,7 +60,7 @@ fun PhoneSport() {
             all.isEmpty() -> EmptyState("Geen wedstrijden", "Er zijn op deze dag geen wedstrijden in de grote competities.", "Opnieuw laden") {
                 SportState.matches = null; SportState.loadedAt = 0
             }
-            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = phoneBarSpace())) {
+            else -> VaagKolom(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = phoneBarSpace())) {
                 shown.groupBy { it.league }.forEach { (league, matches) ->
                     item(key = "h" + league.id) {
                         Text(league.name, style = MaterialTheme.typography.titleLarge,
@@ -108,7 +109,7 @@ fun PhoneMatch(m: Match) {
     val hits by produceState<List<SportHit>?>(null, m) { value = Sport.channelsFor(m, Library.catalog, Library.epg) }
     Column(Modifier.fillMaxSize()) {
         Kop(m.league.name, terug = { Nav.close() })
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        VaagKolom(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(Rond).background(C.surface).gloed(matchduo(m)).padding(horizontal = 12.dp, vertical = 26.dp), verticalAlignment = Alignment.CenterVertically) {
                     BigTeam(m.home, Modifier.weight(1f))

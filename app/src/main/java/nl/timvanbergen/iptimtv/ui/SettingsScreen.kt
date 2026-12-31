@@ -67,7 +67,7 @@ fun SettingsScreen() {
     val cat = Library.catalog
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    LazyColumn(
+    VaagKolom(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = Pad, end = Pad, top = 8.dp, bottom = if (Mobile) 110.dp else 48.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -163,7 +163,7 @@ fun AdvancedScreen() {
 
     @Composable
     fun settingsList(modifier: Modifier) {
-        LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(6.dp, 6.dp, 6.dp, 60.dp)) {
+        VaagKolom(modifier, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(6.dp, 6.dp, 6.dp, 60.dp)) {
             if (current != null) {
                 item { T(current.description, color = C.dim, modifier = Modifier.padding(bottom = 6.dp)) }
                 items(current.settings, key = { it.key }) { s -> SettingLine(s) }
@@ -197,7 +197,7 @@ fun AdvancedScreen() {
             settingsList(Modifier.fillMaxSize())
         } else {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                LazyColumn(Modifier.width(320.dp).fillMaxHeight().focusRestorer(), verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(6.dp)) {
+                VaagKolom(Modifier.width(320.dp).fillMaxHeight().focusRestorer(), verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(6.dp)) {
                     items(names.size) { i ->
                         CategoryItem(names[i], selected = i == section, onFocus = { section = i },
                             modifier = if (i == 0) Modifier.focusRequester(focus) else Modifier)
@@ -432,7 +432,7 @@ private fun ProfileFormContent(p: Profile?, standalone: Boolean) {
         }
     }
 
-    LazyColumn(
+    VaagKolom(
         Modifier.widthIn(max = 700.dp).fillMaxWidth().padding(top = 24.dp, start = if (Mobile) 16.dp else 0.dp, end = if (Mobile) 16.dp else 0.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(6.dp, 6.dp, 6.dp, 60.dp),

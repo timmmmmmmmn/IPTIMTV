@@ -82,6 +82,7 @@ import nl.timvanbergen.iptimtv.data.Library
 @Composable
 fun DialogFrame(title: String, width: Int = 620, content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize().padding(if (Mobile) 12.dp else 0.dp), contentAlignment = Alignment.Center) {
+        val rol = rememberScrollState()
         Column(
             Modifier
                 .widthIn(max = width.dp)
@@ -90,7 +91,7 @@ fun DialogFrame(title: String, width: Int = 620, content: @Composable ColumnScop
                 .background(C.panel)
                 .hemel(lucht(Nav.tab), 220.dp, .32f)
                 .then(if (Mobile) Modifier.pointerInput(Unit) { detectTapGestures { } } else Modifier)
-                .verticalScroll(rememberScrollState())
+                .vervaag(rol).verticalScroll(rol)
                 .padding(if (Mobile) 24.dp else 36.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -310,7 +311,7 @@ fun ChannelPicker(o: Overlay.Picker) {
             }
         }
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-            if (!Mobile) LazyColumn(
+            if (!Mobile) VaagKolom(
                 Modifier.width(320.dp).fillMaxHeight().focusRestorer(),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 contentPadding = PaddingValues(vertical = 6.dp, horizontal = 6.dp),
@@ -330,7 +331,7 @@ fun ChannelPicker(o: Overlay.Picker) {
                     )
                 }
             }
-            LazyColumn(
+            VaagKolom(
                 Modifier.weight(1f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 contentPadding = PaddingValues(vertical = 6.dp, horizontal = 6.dp),

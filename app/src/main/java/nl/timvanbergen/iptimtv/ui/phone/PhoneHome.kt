@@ -1,5 +1,6 @@
 package nl.timvanbergen.iptimtv.ui.phone
 
+import nl.timvanbergen.iptimtv.ui.VaagKolom
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -71,7 +72,7 @@ fun PhoneHome() {
         Library.active?.name?.takeIf { Library.profiles.size > 1 },
         gekeken,
     ).joinToString(" · ").replaceFirstChar { it.uppercase() })
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = phoneBarSpace())) {
+    VaagKolom(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = phoneBarSpace())) {
         Library.loading?.let {
             item(key = "load") { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 20.dp, top = 6.dp)) }
         }

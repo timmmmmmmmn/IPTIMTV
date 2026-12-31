@@ -1,5 +1,7 @@
 package nl.timvanbergen.iptimtv.ui.phone
 
+import nl.timvanbergen.iptimtv.ui.VaagKolom
+import nl.timvanbergen.iptimtv.ui.VaagRooster
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -82,7 +84,7 @@ fun PhoneVod() {
                 Pil(c.name, current == c.id) { selected = c.id }
             }
         }
-        LazyVerticalGrid(
+        VaagRooster(
             GridCells.Adaptive(104.dp), state = grid, modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = phoneBarSpace()),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -153,7 +155,7 @@ fun PhoneMovie(m: Movie) {
     }
     val item = PlayItem(m.name, m.url, m.poster, key = key, kind = "movie", image = m.poster)
     Box(Modifier.fillMaxSize().hemel(vloeiend(rememberDuo(m.poster, m.name)), 480.dp, .7f)) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+    VaagKolom(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item { DetailHeader(m.poster, m.name, m.rating, null) }
         item {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
@@ -188,7 +190,7 @@ fun PhoneShow(s: Show) {
     val shown = episodes.orEmpty().filter { it.season == currentSeason }
 
     Box(Modifier.fillMaxSize().hemel(vloeiend(rememberDuo(s.poster, s.name)), 480.dp, .7f)) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+    VaagKolom(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item { DetailHeader(s.poster, s.name, s.rating, episodes?.let { "${seasons.size} seizoen${if (seasons.size == 1) "" else "en"} · ${it.size} afleveringen" }) }
         if (s.plot != null) item {
             Text(s.plot, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),

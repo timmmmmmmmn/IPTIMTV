@@ -1,5 +1,6 @@
 package nl.timvanbergen.iptimtv.ui.phone
 
+import nl.timvanbergen.iptimtv.ui.VaagKolom
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -44,7 +45,7 @@ fun PhoneLive() {
             item { Pil("Volgorde", false, Icons.Filled.Menu) { Nav.open(Overlay.CategoryOrder) } }
         }
         Spacer(Modifier.height(8.dp))
-        LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = phoneBarSpace())) {
+        VaagKolom(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = phoneBarSpace())) {
             itemsIndexed(channels, key = { _, ch -> ch.id }) { i, ch ->
                 val fav = ch.id in Library.favorites
                 ChannelRow(

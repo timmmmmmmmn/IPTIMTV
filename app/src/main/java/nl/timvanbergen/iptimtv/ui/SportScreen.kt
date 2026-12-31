@@ -70,7 +70,7 @@ fun SportScreen() {
     val leagues = all.orEmpty().map { it.league }.distinct()
     val shown = all.orEmpty().filter { SportState.league == null || it.league.id == SportState.league }
 
-    LazyColumn(
+    VaagKolom(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = if (Mobile) 110.dp else 48.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -207,7 +207,7 @@ fun MatchInfo(m: Match) {
                 T("Hier is hij (waarschijnlijk) te zien", size = 20.sp, weight = FontWeight.Bold)
                 Spacer(Modifier.height(10.dp))
                 val channels = hits!!.map { it.channel }
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(4.dp, 4.dp, 4.dp, 40.dp)) {
+                VaagKolom(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(4.dp, 4.dp, 4.dp, 40.dp)) {
                     items(hits!!.size) { i ->
                         val h = hits!![i]
                         Focusable(

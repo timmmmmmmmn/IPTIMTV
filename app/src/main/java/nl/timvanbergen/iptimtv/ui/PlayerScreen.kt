@@ -1021,7 +1021,7 @@ private fun OptionSheet(
         }
         Spacer(Modifier.height(8.dp))
         if (options.isEmpty()) T(empty, color = C.dim, modifier = Modifier.padding(vertical = 12.dp))
-        LazyColumn(Modifier.heightIn(max = 220.dp)) {
+        VaagKolom(Modifier.heightIn(max = 220.dp)) {
             items(options.size) { i ->
                 val (label, selected, act) = options[i]
                 Row(
@@ -1073,7 +1073,7 @@ private fun PauseMenu(title: String, entries: List<MenuEntry>, highlighted: Int)
         Spacer(Modifier.height(16.dp))
         val state = rememberLazyListState()
         LaunchedEffect(highlighted) { if (highlighted >= 5) state.animateScrollToItem(highlighted - 4) }
-        LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 32.dp)) {
+        VaagKolom(state = state, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 32.dp)) {
             items(entries.size) { i ->
                 val e = entries[i]
                 val hl = i == highlighted && !Mobile
@@ -1184,7 +1184,7 @@ private fun ChannelPanel(items: List<PlayItem>, current: Int, highlighted: Int, 
         T("Kanalen", size = 24.sp, weight = FontWeight.Black)
         if (!Mobile) T("Omhoog/omlaag om te kiezen · OK om te kijken", size = 14.sp, color = C.dim)
         Spacer(Modifier.height(14.dp))
-        LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 40.dp)) {
+        VaagKolom(state = state, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 40.dp)) {
             items(items.size) { i ->
                 val it = items[i]
                 val programs = rememberPrograms(it.epgId, 1)

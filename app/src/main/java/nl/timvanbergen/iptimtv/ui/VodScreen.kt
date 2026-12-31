@@ -103,7 +103,7 @@ private fun CategoryGrid(
             LazyRow(contentPadding = PaddingValues(horizontal = Pad, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(cats, key = { it.id }) { c -> Button(c.name, selected = c.id == current.id, onClick = { onSelect(c.id) }) }
             }
-            LazyVerticalGrid(
+            VaagRooster(
                 columns = GridCells.Adaptive(108.dp),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = Pad, end = Pad, top = 8.dp, bottom = 110.dp),
@@ -115,7 +115,7 @@ private fun CategoryGrid(
         return
     }
     Row(Modifier.fillMaxSize().padding(start = 42.dp, end = 36.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        LazyColumn(
+        VaagKolom(
             Modifier.width(330.dp).fillMaxHeight().focusRestorer(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             contentPadding = PaddingValues(6.dp, 6.dp, 6.dp, 40.dp),
@@ -124,7 +124,7 @@ private fun CategoryGrid(
                 CategoryItem(c.name, selected = c.id == current.id, onFocus = { onSelect(c.id) })
             }
         }
-        LazyVerticalGrid(
+        VaagRooster(
             columns = GridCells.Adaptive(168.dp),
             modifier = Modifier.weight(1f).fillMaxHeight(),
             contentPadding = PaddingValues(12.dp, 12.dp, 12.dp, 40.dp),
@@ -258,7 +258,7 @@ fun ShowInfo(s: Show) {
                     }
                 }
                 Spacer(Modifier.height(14.dp))
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(4.dp, 4.dp, 4.dp, 40.dp)) {
+                VaagKolom(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(4.dp, 4.dp, 4.dp, 40.dp)) {
                     items(shown, key = { it.id }) { e ->
                         EpisodeLine(e) {
                             val items = shown.map {

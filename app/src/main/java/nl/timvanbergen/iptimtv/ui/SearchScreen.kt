@@ -78,7 +78,7 @@ fun SearchScreen() {
         }
     }
 
-    LazyColumn(
+    VaagKolom(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = if (Mobile) 110.dp else 48.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -208,7 +208,7 @@ fun ChannelGuide(ch: Channel) {
         when {
             programs == null -> T("Gids laden…", color = C.dim)
             programs!!.isEmpty() -> T("Geen gidsgegevens voor dit kanaal.", color = C.dim, size = 18.sp)
-            else -> LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(4.dp, 4.dp, 4.dp, 40.dp)) {
+            else -> VaagKolom(state = listState, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(4.dp, 4.dp, 4.dp, 40.dp)) {
                 items(programs!!.size) { i ->
                     val p = programs!![i]
                     val live = p.isLive()
