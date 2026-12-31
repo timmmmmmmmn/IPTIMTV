@@ -8,41 +8,22 @@ import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -70,13 +51,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -187,9 +162,6 @@ private fun resizeMode(v: String) = when (v) {
     "zoom" -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
     else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
 }
-
-/** Een regel in het pauzemenu. */
-private class MenuEntry(val label: String, val icon: ImageVector?, val value: String? = null, val action: () -> Unit)
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -419,7 +391,7 @@ fun PlayerScreen(pb: Playback) {
         player.currentTracks.groups.filter { it.type == type }.forEach { g ->
             for (i in 0 until g.length) {
                 val f = g.getTrackFormat(i)
-                val name = f.label ?: f.language?.let { java.util.Locale(it).getDisplayLanguage(java.util.Locale("nl")).replaceFirstChar { c -> c.uppercase() } } ?: "Spoor ${out.size + 1}"
+                val name = f.label ?: f.language?.takeIf { it != "und" }?.let { java.util.Locale(it).getDisplayLanguage(java.util.Locale("nl")).replaceFirstChar { c -> c.uppercase() } } ?: "Spoor ${out.size + 1}"
                 out += name to {
                     player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                         .setTrackTypeDisabled(type, false)
@@ -434,7 +406,7 @@ fun PlayerScreen(pb: Playback) {
         player.currentTracks.groups.filter { it.type == type }.forEach { g ->
             for (i in 0 until g.length) if (g.isTrackSelected(i)) {
                 val f = g.getTrackFormat(i)
-                return f.label ?: f.language?.let { java.util.Locale(it).getDisplayLanguage(java.util.Locale("nl")).replaceFirstChar { c -> c.uppercase() } } ?: "Spoor ${i + 1}"
+                return f.label ?: f.language?.takeIf { it != "und" }?.let { java.util.Locale(it).getDisplayLanguage(java.util.Locale("nl")).replaceFirstChar { c -> c.uppercase() } } ?: "Spoor ${i + 1}"
             }
         }
         return null
@@ -764,26 +736,11 @@ fun PlayerScreen(pb: Playback) {
             }
             T("Speelt door als je het scherm uitzet", size = 14.sp, color = C.dim)
         }
-        if (buffering && error == null) Spinner(Modifier.align(Alignment.Center))
-        error?.let {
-            Column(
-                Modifier.align(Alignment.Center).padding(24.dp).background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(18.dp)).padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                T(it, size = 20.sp, weight = FontWeight.Bold, maxLines = 3)
-                Spacer(Modifier.height(6.dp))
-                T(if (pb.live) "Kies een ander kanaal of druk op Terug" else "Druk op Terug", color = C.dim)
-            }
-        }
-        recording?.let {
-            Row(
-                Modifier.align(Alignment.TopEnd).padding(24.dp).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Ic.Record, C.live, 16.dp); Spacer(Modifier.width(8.dp)); T("Opname bezig", size = 14.sp)
-            }
-        }
+        // Bij een film staat de afspeelknop in het midden; daar draait hij omheen.
+        if (buffering && error == null) Spinner(Modifier.align(Alignment.Center), if (Mobile && !pb.live) 96.dp else 64.dp)
+        error?.let { Kijkfout(it, if (pb.live) "Kies een ander kanaal of druk op Terug" else "Druk op Terug", item, Modifier.align(Alignment.Center)) }
+        // Op de telefoon staat dit in de balk zolang de bediening in beeld is.
+        if (recording != null && !(Mobile && (controls || sheet != null))) Kijkmelding("Opname bezig", Modifier.align(Alignment.TopEnd), Ic.Record, C.live)
 
         if (Mobile) {
             MobileControls(
@@ -810,60 +767,69 @@ fun PlayerScreen(pb: Playback) {
                 onSeek = { f -> if (length > 0) { player.seekTo((length * f).toLong()); position = (length * f).toLong() } },
                 onTouch = { controlsTick++ },
             )
-            sheet?.let { which ->
-                val options: List<Triple<String, Boolean, () -> Unit>> = when (which) {
-                    "audio" -> trackChoices(MC.TRACK_TYPE_AUDIO).map { (name, act) -> Triple(name, name == currentTrack(MC.TRACK_TYPE_AUDIO), act) }
+            // Bij het dichtschuiven blijft de laatste lijst nog even staan.
+            var laatste by remember { mutableStateOf("more") }
+            LaunchedEffect(sheet) { sheet?.let { laatste = it } }
+            AnimatedVisibility(sheet != null, Modifier.align(Alignment.CenterEnd), enter = slideInHorizontally { it } + fadeIn(), exit = slideOutHorizontally { it } + fadeOut()) {
+                val which = sheet ?: laatste
+                val options: List<MenuEntry> = when (which) {
+                    "audio" -> trackChoices(MC.TRACK_TYPE_AUDIO).map { (name, act) -> MenuEntry(name, null, gekozen = name == currentTrack(MC.TRACK_TYPE_AUDIO), action = act) }
                     "subs" -> {
                         val off = player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT)
-                        listOf(Triple("Uit", off, {
+                        listOf(MenuEntry("Uit", null, gekozen = off) {
                             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true).build()
-                        })) + trackChoices(MC.TRACK_TYPE_TEXT).map { (name, act) -> Triple(name, !off && name == currentTrack(MC.TRACK_TYPE_TEXT), act) }
+                        }) + trackChoices(MC.TRACK_TYPE_TEXT).map { (name, act) -> MenuEntry(name, null, gekozen = !off && name == currentTrack(MC.TRACK_TYPE_TEXT), action = act) }
                     }
                     "more" -> buildList {
-                        add(Triple(if (audioOnly) "Beeld weer aan" else "Alleen geluid (ook met scherm uit)", audioOnly) { setAudioOnly(!audioOnly) })
-                        if (pb.live) add(Triple(if (recording != null) "Opname" else "Opnemen", recording != null) { sheet = "record" })
-                        if (restartEntry != null) add(Triple("Vanaf het begin kijken", false) { restartEntry.action() })
-                        add(Triple("Geluidsspoor: ${currentTrack(MC.TRACK_TYPE_AUDIO) ?: "standaard"}", false) { sheet = "audio" })
-                        add(Triple("Ondertitels", false) { sheet = "subs" })
-                        add(Triple("Beeld: ${resizeModes.first { it.first == resize }.second}", false) {
+                        if (pb.live) add(MenuEntry(if (recording != null) "Opname" else "Opnemen", Ic.Record, if (recording != null) "bezig" else null) { sheet = "record" })
+                        if (restartEntry != null) add(MenuEntry("Vanaf het begin", Ic.Restart, restartEntry.value) { restartEntry.action() })
+                        add(MenuEntry("Geluidsspoor", Ic.Audio, currentTrack(MC.TRACK_TYPE_AUDIO) ?: "Standaard") { sheet = "audio" })
+                        add(MenuEntry("Ondertitels", Ic.Subtitles,
+                            if (player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT)) "Uit" else currentTrack(MC.TRACK_TYPE_TEXT) ?: "Uit") { sheet = "subs" })
+                        add(MenuEntry("Beeld", Ic.Aspect, resizeModes.first { it.first == resize }.second) {
                             resize = resizeModes[(resizeModes.indexOfFirst { it.first == resize } + 1) % resizeModes.size].first
                         })
+                        add(MenuEntry("Alleen geluid", Ic.Headphones, if (audioOnly) null else "ook met scherm uit", gekozen = audioOnly) { setAudioOnly(!audioOnly) })
                     }
                     "table" -> buildList {
-                        liveMatch?.let { m -> add(Triple("${matchLine(m)} · ${matchState(m)}", true) {}) }
+                        liveMatch?.let { m -> add(MenuEntry(matchLine(m), Ic.Ball, matchState(m)) {}) }
                         val t = table
-                        if (t == null) add(Triple("Stand laden…", false) {})
+                        if (t == null) add(MenuEntry("Stand laden…", null) {})
                         else t.groups.forEach { (name, rows) ->
-                            if (t.groups.size > 1) add(Triple(name, false) {})
-                            rows.forEach { r -> add(Triple("${r.rank}. ${r.team} · ${r.points} pnt (${r.played})", Sport.isTeam(r, liveMatch)) {}) }
+                            if (t.groups.size > 1) add(MenuEntry(name, null) {})
+                            rows.forEach { r -> add(MenuEntry("${r.rank}. ${r.team}", if (Sport.isTeam(r, liveMatch)) Icons.Filled.Star else null, "${r.points} pnt · ${r.played} gs") {}) }
                         }
                     }
-                    else -> recordOptions().map { (label, act) -> Triple(label, false, act) }
+                    else -> if (recording != null) listOf(MenuEntry("Opname stoppen", Ic.Record, recording.title) { Recordings.stop(recording); say("Opname gestopt") })
+                    else recordOptions().map { (label, act) -> MenuEntry(label, Ic.Record, action = act) }
                 }
-                OptionSheet(
-                    title = when (which) { "audio" -> "Geluid"; "subs" -> "Ondertitels"; "more" -> "Meer"; "table" -> "Stand ${matchOn?.first?.name ?: ""}"; else -> if (recording != null) "Opname" else "Opnemen" },
-                    options = if (which == "record" && recording != null) listOf(Triple("Opname stoppen", false) { Recordings.stop(recording); say("Opname gestopt") }) else options,
-                    empty = when (which) { "audio" -> "Er is maar één geluidsspoor"; "table" -> "Geen stand (bekertoernooi)"; else -> "Niets te kiezen" },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                    onPick = { val before = sheet; it(); if (sheet == before && sheet != "table") sheet = null },
-                    onClose = { sheet = null },
+                Keuzepaneel(
+                    when (which) { "audio" -> "Geluid"; "subs" -> "Ondertitels"; "more" -> "Meer"; "table" -> "Stand ${matchOn?.first?.name ?: ""}"; else -> if (recording != null) "Opname" else "Opnemen" },
+                    options.map { e -> MenuEntry(e.label, e.icon, e.value, e.gekozen) {
+                        val before = sheet; e.action(); if (sheet == before && which != "table" && e.icon != Ic.Aspect) sheet = null
+                    } },
+                    item, Modifier,
+                    leeg = when (which) { "audio" -> "Er is maar één geluidsspoor"; "table" -> "Geen stand (bekertoernooi)"; else -> "Niets te kiezen" },
+                    sluit = { sheet = null },
                 )
             }
         } else {
-        AnimatedVisibility((overlay || menu) && !panel, Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
-            if (pb.live) LiveInfo(item, index + 1, showClock = !menu) else VodInfo(item, position, length, playing)
-        }
-        AnimatedVisibility(
-            menu,
-            Modifier.align(Alignment.CenterEnd),
-            enter = slideInHorizontally { it } + fadeIn(),
-            exit = slideOutHorizontally { it } + fadeOut(),
-        ) { PauseMenu(when {
-            menuPage == "record" -> "Opnemen"
-            menuPage == "table" -> "Stand ${matchOn?.first?.name ?: ""}"
-            pb.live -> item.title
-            else -> "Gepauzeerd"
-        }, entries, menuIndex) }
+            AnimatedVisibility((overlay || menu) && !panel, enter = fadeIn(), exit = fadeOut()) {
+                TvInfo(item, index + 1, pb.live, playing, position, length, menu)
+            }
+            AnimatedVisibility(
+                menu,
+                Modifier.align(Alignment.CenterEnd),
+                enter = slideInHorizontally { it } + fadeIn(),
+                exit = slideOutHorizontally { it } + fadeOut(),
+            ) {
+                Keuzepaneel(when {
+                    menuPage == "record" -> "Opnemen"
+                    menuPage == "table" -> "Stand ${matchOn?.first?.name ?: ""}"
+                    pb.live -> item.title
+                    else -> "Gepauzeerd"
+                }, entries, item, Modifier, menuIndex)
+            }
         }
 
         AnimatedVisibility(
@@ -871,168 +837,11 @@ fun PlayerScreen(pb: Playback) {
             Modifier.align(Alignment.CenterStart),
             enter = slideInHorizontally { -it } + fadeIn(),
             exit = slideOutHorizontally { -it } + fadeOut(),
-        ) { ChannelPanel(items, index, panelIndex) { panel = false; if (it != index) go(it) } }
+        ) { ChannelPanel(items, index, panelIndex, Modifier, if (Mobile) ({ panel = false }) else null) { panel = false; if (it != index) go(it) } }
 
         if (Settings.techInfo.on) TechInfo(player, Modifier.align(Alignment.TopStart).padding(16.dp))
 
-        toast?.let {
-            T(it, Modifier.align(Alignment.TopCenter).padding(top = 32.dp).background(C.accentDeep, RoundedCornerShape(20.dp))
-                .padding(horizontal = 20.dp, vertical = 10.dp), size = 17.sp, weight = FontWeight.Bold)
-        }
-    }
-}
-
-/** Ronde knop met icoon voor de telefoonbediening. */
-@Composable
-private fun RoundButton(icon: ImageVector, size: Int, onClick: () -> Unit, tint: Color = Color.White, bg: Color = Color.Black.copy(alpha = 0.35f)) {
-    Box(
-        Modifier.size(size.dp).clip(CircleShape).background(bg).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, tint, (size * 0.5f).dp) }
-}
-
-/**
- * Bediening op de telefoon: bovenin terug, titel en snelle instellingen; in het midden grote knoppen;
- * onderin de tijdbalk (films) of het programma (live).
- */
-@Composable
-private fun MobileControls(
-    visible: Boolean, item: PlayItem, number: Int, live: Boolean, playing: Boolean, position: Long, length: Long,
-    recording: Boolean, onTable: (() -> Unit)?, muted: Boolean, casting: Boolean, onCast: (() -> Unit)?,
-    onClose: () -> Unit, onChannels: () -> Unit, onMute: () -> Unit, onMore: () -> Unit,
-    onPrev: () -> Unit, onNext: () -> Unit, onPlayPause: () -> Unit,
-    onSeek: (Float) -> Unit, onTouch: () -> Unit,
-) {
-    AnimatedVisibility(visible, enter = fadeIn(), exit = fadeOut()) {
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))) {
-            // Boven: terug, titel, snelle instellingen
-            Row(
-                Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.8f), Color.Transparent)))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RoundButton(Icons.Filled.ArrowBack, 44, onClose)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    T(if (live) "$number  ${item.title}" else item.title, size = 18.sp, weight = FontWeight.Bold)
-                    item.subtitle?.let { T(it, size = 13.sp, color = C.dim) }
-                }
-                if (live) {
-                    QuickButton(Icons.Filled.List, "Kanalen") { onTouch(); onChannels() }
-                    if (onTable != null) QuickButton(Icons.Filled.Star, "Stand") { onTouch(); onTable() }
-                    if (recording) QuickButton(Ic.Record, "Opname", tint = C.live) { onTouch(); onMore() }
-                }
-                if (onCast != null) QuickButton(if (casting) Ic.CastOn else Ic.Cast, "Casten") { onTouch(); onCast() }
-                QuickButton(if (muted) Ic.Mute else Ic.Audio, if (muted) "Gedempt" else "Geluid", tint = if (muted) C.accent else Color.White) { onTouch(); onMute() }
-                QuickButton(Ic.More, "Meer") { onTouch(); onMore() }
-            }
-            // Midden: grote knoppen
-            Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                RoundButton(if (live) Ic.SkipPrev else Ic.Rewind, 60, { onTouch(); onPrev() })
-                if (!live) RoundButton(if (playing) Ic.Pause else Icons.Filled.PlayArrow, 80, { onTouch(); onPlayPause() }, bg = C.accent.copy(alpha = 0.9f))
-                RoundButton(if (live) Ic.SkipNext else Ic.Forward, 60, { onTouch(); onNext() })
-            }
-            // Onder: tijdbalk of programma
-            Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))))
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
-            ) {
-                if (live) {
-                    val programs = rememberPrograms(item.epgId, 2)
-                    val now = programs.firstOrNull()?.takeIf { it.isLive() }
-                    if (now != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            T("NU", size = 13.sp, color = C.live, weight = FontWeight.Black)
-                            Spacer(Modifier.width(8.dp))
-                            T(now.title, size = 16.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            T("${clock(now.start)} – ${clock(now.stop)}", size = 13.sp, color = C.dim)
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        ProgressBar(now.progress(), Modifier.fillMaxWidth())
-                    }
-                } else {
-                    SeekBar(if (length > 0) position.toFloat() / length else 0f, onSeek, onTouch)
-                    Spacer(Modifier.height(6.dp))
-                    Row {
-                        T(duration(position), size = 13.sp, color = C.dim, modifier = Modifier.weight(1f))
-                        if (length > 0) T("-" + duration(length - position), size = 13.sp, color = C.dim)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuickButton(icon: ImageVector, label: String, tint: Color = Color.White, onClick: () -> Unit) {
-    Column(
-        Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, tint, 24.dp)
-        T(label, size = 10.sp, color = C.dim)
-    }
-}
-
-/** Tijdbalk waar je op kunt tikken of langs kunt slepen. */
-@Composable
-private fun SeekBar(progress: Float, onSeek: (Float) -> Unit, onTouch: () -> Unit) {
-    var drag by remember { mutableStateOf<Float?>(null) }
-    val shown = drag ?: progress
-    Box(
-        Modifier.fillMaxWidth().height(28.dp)
-            .pointerInput(Unit) {
-                detectTapGestures { o -> onTouch(); onSeek((o.x / size.width).coerceIn(0f, 1f)) }
-            }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragStart = { o -> drag = (o.x / size.width).coerceIn(0f, 1f) },
-                    onDragEnd = { drag?.let(onSeek); drag = null },
-                    onDragCancel = { drag = null },
-                ) { change, _ -> onTouch(); drag = (change.position.x / size.width).coerceIn(0f, 1f) }
-            },
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.25f)))
-        Box(Modifier.fillMaxWidth(shown).height(5.dp).clip(RoundedCornerShape(3.dp)).background(C.accent))
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-            Box(Modifier.padding(start = (maxWidth - 16.dp) * shown).size(16.dp).clip(CircleShape).background(Color.White))
-        }
-    }
-}
-
-/** Keuzelijst die van onderen omhoog komt (geluid, ondertitels, opnemen). */
-@Composable
-private fun OptionSheet(
-    title: String, options: List<Triple<String, Boolean, () -> Unit>>, empty: String, modifier: Modifier,
-    onPick: (() -> Unit) -> Unit, onClose: () -> Unit,
-) {
-    Column(
-        modifier.fillMaxWidth().padding(horizontal = 80.dp)
-            .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-            .background(C.panel.copy(alpha = 0.97f))
-            .pointerInput(Unit) { detectTapGestures { } }
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            T(title, size = 20.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            RoundButton(Icons.Filled.Close, 36, onClose, bg = C.surfaceHi)
-        }
-        Spacer(Modifier.height(8.dp))
-        if (options.isEmpty()) T(empty, color = C.dim, modifier = Modifier.padding(vertical = 12.dp))
-        VaagKolom(Modifier.heightIn(max = 220.dp)) {
-            items(options.size) { i ->
-                val (label, selected, act) = options[i]
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onPick(act) }.padding(horizontal = 12.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    T(label, size = 16.sp, weight = if (selected) FontWeight.Bold else FontWeight.Normal, color = if (selected) C.accent else C.text, modifier = Modifier.weight(1f))
-                    if (selected) Icon(Icons.Filled.Check, C.accent, 20.dp)
-                }
-            }
-        }
+        toast?.let { Kijkmelding(it, Modifier.align(Alignment.TopCenter).padding(top = if (Mobile && controls) 64.dp else 0.dp)) }
     }
 }
 
@@ -1059,173 +868,6 @@ private fun TechInfo(player: ExoPlayer, modifier: Modifier) {
         }
     }
     T(text, modifier.background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(10.dp)).padding(12.dp), size = 13.sp, maxLines = 5)
-}
-
-@Composable
-private fun PauseMenu(title: String, entries: List<MenuEntry>, highlighted: Int) {
-    Column(
-        Modifier.width(if (Mobile) 320.dp else 460.dp).fillMaxHeight()
-            .background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Black.copy(alpha = 0.95f))))
-            .padding(top = 32.dp, start = 24.dp, end = 24.dp),
-    ) {
-        T(title, size = 24.sp, weight = FontWeight.Black)
-        if (!Mobile) T("Omhoog/omlaag kiezen · OK doen · Terug sluiten", size = 13.sp, color = C.dim)
-        Spacer(Modifier.height(16.dp))
-        val state = rememberLazyListState()
-        LaunchedEffect(highlighted) { if (highlighted >= 5) state.animateScrollToItem(highlighted - 4) }
-        VaagKolom(state = state, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 32.dp)) {
-            items(entries.size) { i ->
-                val e = entries[i]
-                val hl = i == highlighted && !Mobile
-                Row(
-                    Modifier.fillMaxWidth().height(if (Mobile) 52.dp else 60.dp)
-                        .background(if (hl) Color.White else Color.White.copy(alpha = 0.06f), RoundedCornerShape(14.dp))
-                        .clickable { e.action() }
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (e.icon != null) Icon(e.icon, if (hl) Color.Black else C.accent, 24.dp) else Spacer(Modifier.width(24.dp))
-                    Spacer(Modifier.width(14.dp))
-                    T(e.label, size = 18.sp, weight = FontWeight.Bold, color = if (hl) Color.Black else C.text, modifier = Modifier.weight(1f))
-                    if (e.value != null) T(e.value, size = 15.sp, color = if (hl) Color.DarkGray else C.dim, modifier = Modifier.padding(start = 8.dp))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LiveInfo(item: PlayItem, number: Int, showClock: Boolean) {
-    val programs = rememberPrograms(item.epgId, 2)
-    val now = programs.firstOrNull()?.takeIf { it.isLive() }
-    val next = programs.getOrNull(if (now != null) 1 else 0)
-    val time by produceState(System.currentTimeMillis()) { while (true) { value = System.currentTimeMillis(); delay(10_000) } }
-    Box(
-        Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.92f))))
-            .padding(start = Pad + 8.dp, end = Pad + 8.dp, top = 80.dp, bottom = if (Mobile) 20.dp else 40.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Logo(item.logo, item.title, Modifier.size(if (Mobile) 110.dp else 170.dp, if (Mobile) 64.dp else 100.dp))
-            Spacer(Modifier.width(if (Mobile) 16.dp else 28.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (Settings.showNumbers.on) {
-                        T("$number", size = 22.sp, color = C.accent, weight = FontWeight.Black)
-                        Spacer(Modifier.width(14.dp))
-                    }
-                    T(item.title, size = 28.sp, weight = FontWeight.Black)
-                }
-                Spacer(Modifier.height(6.dp))
-                if (now != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        T("NU", size = 14.sp, color = C.live, weight = FontWeight.Black)
-                        Spacer(Modifier.width(10.dp))
-                        T(now.title, size = 20.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f, fill = false))
-                        Spacer(Modifier.width(12.dp))
-                        T("${clock(now.start)} – ${clock(now.stop)}", size = 16.sp, color = C.dim)
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    ProgressBar(now.progress(), Modifier.width(520.dp))
-                } else T("Geen gidsinformatie", color = C.dim)
-                if (next != null) {
-                    Spacer(Modifier.height(8.dp))
-                    T("Straks ${clock(next.start)}  ${next.title}", size = 16.sp, color = C.dim)
-                }
-            }
-            if (Settings.playerClock.on && showClock) T(clock(time), size = 30.sp, weight = FontWeight.Bold)
-        }
-    }
-}
-
-@Composable
-private fun VodInfo(item: PlayItem, position: Long, length: Long, playing: Boolean) {
-    Box(
-        Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.9f))))
-            .padding(start = Pad + 8.dp, end = Pad + 8.dp, top = 80.dp, bottom = if (Mobile) 20.dp else 40.dp),
-    ) {
-        Column {
-            if (item.subtitle != null) T(item.subtitle, size = 16.sp, color = C.dim)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!playing) {
-                    Icon(Ic.Pause, C.text, 30.dp)
-                    Spacer(Modifier.width(8.dp))
-                }
-                T(item.title, size = 28.sp, weight = FontWeight.Black)
-            }
-            Spacer(Modifier.height(16.dp))
-            ProgressBar(if (length > 0) position.toFloat() / length else 0f, Modifier.fillMaxWidth())
-            Spacer(Modifier.height(8.dp))
-            Row {
-                T(duration(position), color = C.dim, modifier = Modifier.weight(1f))
-                if (length > 0) T("-" + duration(length - position), color = C.dim)
-            }
-            if (!Mobile) {
-                Spacer(Modifier.height(4.dp))
-                T("OK = pauzemenu · ◀ ▶ = terug/vooruit spoelen", size = 13.sp, color = C.dim.copy(alpha = 0.7f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChannelPanel(items: List<PlayItem>, current: Int, highlighted: Int, onPick: (Int) -> Unit) {
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = (highlighted - 4).coerceAtLeast(0))
-    LaunchedEffect(highlighted) {
-        val visible = state.layoutInfo.visibleItemsInfo
-        val first = visible.firstOrNull()?.index ?: 0
-        val last = visible.lastOrNull()?.index ?: 0
-        if (highlighted <= first || highlighted >= last) state.animateScrollToItem((highlighted - 4).coerceAtLeast(0))
-    }
-    Column(
-        Modifier.width(if (Mobile) 340.dp else 560.dp).fillMaxHeight()
-            .background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.95f), Color.Black.copy(alpha = 0.8f))))
-            .padding(top = 36.dp, start = 28.dp, end = 20.dp),
-    ) {
-        T("Kanalen", size = 24.sp, weight = FontWeight.Black)
-        if (!Mobile) T("Omhoog/omlaag om te kiezen · OK om te kijken", size = 14.sp, color = C.dim)
-        Spacer(Modifier.height(14.dp))
-        VaagKolom(state = state, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 40.dp)) {
-            items(items.size) { i ->
-                val it = items[i]
-                val programs = rememberPrograms(it.epgId, 1)
-                val now = programs.firstOrNull()?.takeIf { p -> p.isLive() }
-                val hl = i == highlighted && !Mobile
-                Row(
-                    Modifier.fillMaxWidth().height(68.dp)
-                        .background(if (hl) Color.White else Color.Transparent, RoundedCornerShape(12.dp))
-                        .clickable { onPick(i) }
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (Settings.showNumbers.on) T("${i + 1}", Modifier.width(40.dp), color = if (hl) Color.Black else if (i == current) C.accent else C.dim, weight = FontWeight.Bold)
-                    Logo(it.logo, it.title, Modifier.size(80.dp, 46.dp))
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        T(it.title, size = 17.sp, weight = FontWeight.Bold, color = if (hl) Color.Black else C.text)
-                        if (now != null) T(now.title, size = 14.sp, color = if (hl) Color.DarkGray else C.dim)
-                    }
-                    if (i == current) Box(Modifier.size(10.dp).background(C.live, RoundedCornerShape(5.dp)))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Spinner(modifier: Modifier = Modifier) {
-    val t = rememberInfiniteTransition(label = "spin")
-    val angle by t.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "angle")
-    Canvas(modifier.size(64.dp)) {
-        drawArc(
-            color = Color.White.copy(alpha = 0.15f), startAngle = 0f, sweepAngle = 360f, useCenter = false,
-            style = Stroke(6.dp.toPx()),
-        )
-        drawArc(
-            color = C.accent, startAngle = angle, sweepAngle = 90f, useCenter = false,
-            topLeft = Offset.Zero, size = Size(size.width, size.height),
-            style = Stroke(6.dp.toPx(), cap = StrokeCap.Round),
-        )
-    }
 }
 
 @OptIn(UnstableApi::class)
